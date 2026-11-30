@@ -144,7 +144,7 @@ describe('LogicalTermWriteService.update', () => {
     await expect(service.update(7, dto, 1)).rejects.toThrow('LOGICAL_TERM_NOT_FOUND');
   });
 
-  it('only replaces the physicals the form can see: mappings of inactive/deleted services stay', async () => {
+  it('only replaces the physicals the form can see: mappings of inactive terms stay', async () => {
     const { service, calls } = make([
       [/FROM data_hub_logical_terms lt WHERE lt.id = \$1/, () => [current]],
       lockPhysicals([{ id: 2, physical_column: 'name', logical_term_id: 7 }]),
@@ -154,8 +154,7 @@ describe('LogicalTermWriteService.update', () => {
     ]);
     await service.update(7, { ...dto, short_description: 'new', physical_term_ids: [2] }, 5);
     const attachedSql = calls.find((c) => /WHERE p.logical_term_id = \$1/.test(c.sql))?.sql ?? '';
-    expect(attachedSql).toContain("os.status = 'active'");
-    expect(attachedSql).toContain('ov.id = os.active_version_id');
+    expect(attachedSql).toContain("p.status = 'active'");
     // nothing detached: a hidden physical (not returned as attached) is never touched
     expect(calls.filter((c) => /SET logical_term_id = \$2/.test(c.sql))).toEqual([]);
   });

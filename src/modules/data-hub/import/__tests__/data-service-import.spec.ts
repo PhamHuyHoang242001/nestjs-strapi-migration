@@ -7,7 +7,7 @@ import { IMPORT_OPTIONS } from '../import-upsert.util';
 import { SERVICE_IMPORT_LAYOUTS, ServiceImportKind } from '../import-layouts';
 import { ExistingService, ImportReferences } from '../import-lookups.service';
 import { DataServiceImportTemplateService } from '../import-templates.service';
-import { cellText } from '../import-workbook.util';
+import { cellText, letterOf } from '../import-workbook.util';
 import { accessWith, CALLER, colOf, editSheet, letterOfKey, loadBook } from './import-test-helpers';
 
 const API = SERVICE_IMPORT_LAYOUTS.API;
@@ -61,7 +61,7 @@ function harness(refs = references(), codes: string[] = ALL) {
   let nextId = 100;
   const created: CreateDataServiceDto[] = [];
   const writeService = {
-    create: jest.fn<Promise<WriteResult>, [CreateDataServiceDto, unknown, string?]>((dto, _caller, code) => {
+    create: jest.fn<Promise<WriteResult>, [CreateDataServiceDto, unknown, string?, number?]>((dto, _caller, code) => {
       created.push(dto);
       const id = nextId++;
       return Promise.resolve({ id, service_code: code ?? `GEN_${id}`, version_id: id, version_no: 1 });
@@ -88,6 +88,28 @@ beforeEach(() => {
 });
 afterEach(() => {
   IMPORT_OPTIONS.allowUpdate = false;
+});
+
+describe('DataServiceImportService Người tạo (email)', () => {
+  it('a filled email is passed as the creator; empty means the caller; an unknown email fails the row', async () => {
+    const { file: sample } = await example();
+    const file = await editSheet(sample, API, (s, col) => {
+      s.getCell(2, col('created_by')).value = 'SO@vpbank.com.vn';
+      s.getCell(3, col('created_by')).value = 'nobody@vpbank.com.vn';
+    });
+    const h = harness();
+    const res = await h.service.import('API', file, false, CALLER);
+    expect(h.writeService.create).toHaveBeenCalledTimes(1);
+    expect(h.writeService.create.mock.calls[0][3]).toBe(9);
+    // created_by sits past column Z, so match by key position instead of the single-letter test helper.
+    expect(res.issues).toEqual([
+      expect.objectContaining({ row: 3, column: letterOf(API, 'SERVICES', 'created_by'), code: 'USER_NOT_FOUND' }),
+    ]);
+
+    const plain = harness();
+    await plain.service.import('API', (await example()).file, false, CALLER);
+    expect(plain.writeService.create.mock.calls[0][3]).toBeUndefined();
+  });
 });
 
 describe('DataServiceImportService while import only creates', () => {

@@ -1,6 +1,6 @@
 import { DataSource } from 'typeorm';
 import { escapeLike, liveSql } from '../common/data-hub-query.util';
-import { termOfActiveServiceSql } from '../common/source-table-groups.util';
+import { usableTermSql } from '../common/source-table-groups.util';
 
 // (physical_term_id, consumer) pairs that are currently exposed: active live package -> its active version ->
 // version-linked physical terms x version-linked consumers, keeping only live physical terms and active live consumers.
@@ -90,14 +90,14 @@ export function buildLogicalTermFilter(q: TermFilter, params: unknown[]): string
     conds.push(
       `(lt.code ${LIKE} $${n} ${ESC} OR lt.short_description ${LIKE} $${n} ${ESC}
         OR EXISTS (SELECT 1 FROM data_hub_physical_terms p
-                   WHERE p.logical_term_id = lt.id AND ${termOfActiveServiceSql('p')} AND ${physicalSearchSql('p', n)}))`,
+                   WHERE p.logical_term_id = lt.id AND ${usableTermSql('p')} AND ${physicalSearchSql('p', n)}))`,
     );
   }
   if (q.consumer_ids && q.consumer_ids.length > 0) {
     params.push(q.consumer_ids);
     conds.push(
       `EXISTS (SELECT 1 FROM data_hub_physical_terms p
-               WHERE p.logical_term_id = lt.id AND ${termOfActiveServiceSql('p')} AND ${consumerExistsSql('p', params.length)})`,
+               WHERE p.logical_term_id = lt.id AND ${usableTermSql('p')} AND ${consumerExistsSql('p', params.length)})`,
     );
   }
   return conds;

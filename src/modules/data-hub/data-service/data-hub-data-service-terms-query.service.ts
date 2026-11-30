@@ -10,33 +10,19 @@ import {
 import { queryRows } from './data-service-query-rows.util';
 
 // "Từ điển dữ liệu" tab of a service: its active version's terms grouped by source table (paged groups, terms
-// nested), and the terms of one group. Every term belongs to this service, so the owning-service field is left out.
-const ownTerm = (t: GroupedTerm): Omit<GroupedTerm, 'data_service'> => ({
-  id: t.id,
-  code: t.code,
-  technical_description: t.technical_description,
-  data_type: t.data_type,
-  is_required: t.is_required,
-  example_value: t.example_value,
-  logical_term: t.logical_term,
-});
-
+// nested), and the terms of one group. Each term also lists every service using it (terms are shared).
 @Injectable()
 export class DataHubDataServiceTermsQueryService {
   constructor(private readonly dataSource: DataSource) {}
 
   async sourceTables(id: number, q: DataHubPageQueryDto) {
     const scope = serviceVersionScope(await this.activeVersionId(id));
-    const res = await listSourceTableGroupsWithTerms(this.dataSource, scope, q);
-    return { ...res, data: res.data.map((g) => ({ ...g, physical_terms: g.physical_terms.map(ownTerm) })) };
+    return listSourceTableGroupsWithTerms(this.dataSource, scope, q);
   }
 
-  async sourceTableTerms(
-    id: number,
-    sourceTableId: number,
-  ): Promise<{ data: Array<Omit<GroupedTerm, 'data_service'>> }> {
+  async sourceTableTerms(id: number, sourceTableId: number): Promise<{ data: GroupedTerm[] }> {
     const scope = serviceVersionScope(await this.activeVersionId(id));
-    return { data: (await listGroupTerms(this.dataSource, scope, sourceTableId)).map(ownTerm) };
+    return { data: await listGroupTerms(this.dataSource, scope, sourceTableId) };
   }
 
   private async activeVersionId(id: number): Promise<number> {

@@ -29,6 +29,10 @@ const EXPECTED: Record<string, Record<string, string[]>> = {
     update: [P.DATA_SERVICE_UPDATE],
     setStatus: [P.DATA_SERVICE_UPDATE],
   },
+  // Physical terms are written through the data-service form; the dictionary only switches their status.
+  PhysicalTermController: {
+    setStatus: [P.DATA_SERVICE_UPDATE],
+  },
   DepartmentConfigController: {
     list: [P.DEPARTMENT_VIEW],
     detail: [P.DEPARTMENT_VIEW],
@@ -45,6 +49,7 @@ const CONTROLLERS: Ctor[] = [
   DataHubConsumerController,
   LogicalTermController,
   DataHubDataServiceController,
+  PhysicalTermController,
   DepartmentConfigController,
 ] as never;
 
@@ -76,8 +81,8 @@ describe('Data Hub route permissions', () => {
     }
   });
 
-  // Physical terms and source tables are written only through the data-service form.
-  const READ_ONLY = [PhysicalTermController, SourceTableController] as unknown as Ctor[];
+  // Source tables are written only through the data-service form.
+  const READ_ONLY = [SourceTableController] as unknown as Ctor[];
   it.each(READ_ONLY.map((c) => [c.name, c]))('%s exposes reads only', (_n, c) => {
     for (const h of handlers(c)) {
       const method = Reflect.getMetadata(METHOD_METADATA, c.prototype[h] as object) as RequestMethod;

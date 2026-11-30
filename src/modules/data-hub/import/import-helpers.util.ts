@@ -46,6 +46,21 @@ export function lookupCode(
   return id;
 }
 
+// User id of a single-email cell, or an error on the cell; undefined for an empty cell.
+export function lookupUser(
+  sheet: string,
+  r: ImportRow,
+  key: string,
+  users: Map<string, number | null>,
+  issues: ImportIssueCollector,
+): number | undefined {
+  const email = r.values[key];
+  if (email === '') return undefined;
+  const res = resolveUser(users)(email);
+  if (res.error) issues.add(sheet, r.row, key, res.error[0], res.error[1]);
+  return res.id;
+}
+
 // Ids of a `;`-separated cell: a repeated value and every value the resolver rejects is reported on the cell.
 export function lookupMany(
   sheet: string,

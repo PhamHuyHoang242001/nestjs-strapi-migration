@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { liveSql } from '../common/data-hub-query.util';
-import { termOfActiveServiceSql } from '../common/source-table-groups.util';
+import { usableTermSql } from '../common/source-table-groups.util';
 
 // A physical term as the logical form sees it; `label` is `source table.code` (codes repeat across tables).
 export interface LockedPhysical {
@@ -28,7 +28,7 @@ export async function lockPhysicalTermsById(manager: EntityManager, ids: number[
   const rows: Array<{ id: number; label: string; logical_term_id: number | null }> = await manager.query(
     `SELECT p.id, st.name || '.' || p.code AS label, p.logical_term_id
      FROM data_hub_physical_terms p JOIN data_hub_source_tables st ON st.id = p.source_table_id
-     WHERE p.id = ANY($1) AND ${termOfActiveServiceSql('p')}
+     WHERE p.id = ANY($1) AND ${usableTermSql('p')}
      ORDER BY p.id FOR UPDATE OF p`,
     [ids],
   );

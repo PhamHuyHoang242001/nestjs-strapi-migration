@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { DataHubUserRefService } from '../common/data-hub-user-ref.service';
 import { DataHubPageQueryDto, escapeLike, liveSql, searchTerm, toPaging } from '../common/data-hub-query.util';
-import { termOfActiveServiceSql } from '../common/source-table-groups.util';
+import { termServicesJsonSql, TermServiceRef, usableTermSql } from '../common/source-table-groups.util';
 import { ListLogicalTermQueryDto } from './dto';
 import {
   SYSTEMS_OUT_PAIRS_SQL,
@@ -29,8 +29,7 @@ interface PhysicalRow {
   example_value: string | null;
   st_id: number;
   st_name: string;
-  ds_id: number;
-  service_code: string;
+  data_services: TermServiceRef[];
 }
 
 const LOGICAL_COLUMNS = 'lt.id, lt.code, lt.short_description, lt.example_value';
@@ -125,16 +124,15 @@ export class LogicalTermQueryService {
     return rows;
   }
 
-  // Physicals of live services under each logical term, with their source table and owning service.
+  // Usable physicals under each logical term, with their source table and the services using them.
   private async buildTree(rows: LogicalRow[]) {
     if (rows.length === 0) return [];
     const physicals: PhysicalRow[] = await this.dataSource.query(
       `SELECT p.id, p.logical_term_id, p.code, p.technical_description, p.data_type, p.is_required, p.example_value,
-              st.id AS st_id, st.name AS st_name, s.id AS ds_id, s.service_code
+              st.id AS st_id, st.name AS st_name, ${termServicesJsonSql('p')} AS data_services
        FROM data_hub_physical_terms p
        JOIN data_hub_source_tables st ON st.id = p.source_table_id
-       JOIN data_hub_data_services s ON s.id = p.data_service_id
-       WHERE p.logical_term_id = ANY($1) AND ${termOfActiveServiceSql('p')}
+       WHERE p.logical_term_id = ANY($1) AND ${usableTermSql('p')}
        ORDER BY p.created_at DESC, p.id DESC`,
       [rows.map((r) => r.id)],
     );
@@ -164,7 +162,7 @@ export class LogicalTermQueryService {
           is_required: c.is_required,
           example_value: c.example_value,
           source_table: { id: Number(c.st_id), name: c.st_name },
-          data_service: { id: Number(c.ds_id), service_code: c.service_code },
+          data_services: c.data_services,
           systems_out: c.systems_out,
         })),
       };

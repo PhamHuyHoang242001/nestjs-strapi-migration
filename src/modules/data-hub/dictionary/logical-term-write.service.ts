@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { DataSource, EntityManager } from 'typeorm';
 import { isUniqueViolation } from '../common/data-hub-pg-error.util';
 import { liveSql } from '../common/data-hub-query.util';
-import { termOfActiveServiceSql } from '../common/source-table-groups.util';
+import { usableTermSql } from '../common/source-table-groups.util';
 import { LogicalTermBodyDto } from './dto';
 import { LogicalTermHistoryService } from './logical-term-history.service';
 import { assertMappable, lockPhysicalTermsById, setPhysicalMapping } from './logical-term-mapping.util';
@@ -62,7 +62,7 @@ export class LogicalTermWriteService {
         // services' terms are hidden from the form and must stay as they are.
         const attached: Array<{ id: number }> = await manager.query(
           `SELECT p.id FROM data_hub_physical_terms p
-           WHERE p.logical_term_id = $1 AND ${termOfActiveServiceSql('p')} FOR UPDATE OF p`,
+           WHERE p.logical_term_id = $1 AND ${usableTermSql('p')} FOR UPDATE OF p`,
           [id],
         );
         const oldIds = attached.map((r) => Number(r.id));

@@ -70,13 +70,16 @@ export class DataHubDataServiceWriteService {
 
   // The caller must belong to the chosen department (Đơn vị phát hành); the role code is checked by the guard.
   // `serviceCode` = the code given by the import (already validated and checked free); the form gets a generated one.
+  // `createdBy` = the creator given by the import (recorded on the service, version and history); access is still
+  // checked against the caller.
   async create(
     dto: CreateDataServiceDto,
     caller: DataHubCaller,
     serviceCode?: string,
+    createdBy?: number,
   ): Promise<DataServiceWriteResult> {
     const source = toSource(dto);
-    const userId = caller.id;
+    const userId = createdBy ?? caller.id;
     try {
       return await this.dataSource.transaction(async (manager) => {
         // Department first, so a caller outside it gets 403 whatever the payload looks like.

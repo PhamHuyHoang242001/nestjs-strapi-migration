@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { activeSql, liveSql } from './data-hub-query.util';
-import { termOfActiveServiceSql } from './source-table-groups.util';
+import { usableTermSql } from './source-table-groups.util';
 import { ACTIVE_LINK_FROM } from '../consumer/consumer-list-filter.util';
 
 export interface DataHubStats {
@@ -42,7 +42,7 @@ export class DataHubStatsService {
               c.total AS c_total, c.internal AS c_internal, c.partner AS c_partner,
               c.conn_total AS c_conn_total, c.conn_internal AS c_conn_internal, c.conn_partner AS c_conn_partner,
               (SELECT COUNT(*)::int FROM data_hub_logical_terms lt WHERE ${liveSql('lt')}) AS logical,
-              (SELECT COUNT(*)::int FROM data_hub_physical_terms pt WHERE ${termOfActiveServiceSql('pt')}) AS physical
+              (SELECT COUNT(*)::int FROM data_hub_physical_terms pt WHERE ${usableTermSql('pt')}) AS physical
        FROM (SELECT COUNT(*)::int AS total,
                     COUNT(*) FILTER (WHERE s.service_type = 'API')::int AS api,
                     COUNT(*) FILTER (WHERE s.service_type = 'SFTP')::int AS sftp

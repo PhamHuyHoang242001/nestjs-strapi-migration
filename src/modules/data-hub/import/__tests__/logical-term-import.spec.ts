@@ -25,6 +25,7 @@ function harness(
         return Object.entries(existing).map(([code, id]) => ({ id, code }));
       }
       if (sql.includes('FROM data_hub_physical_terms p')) return mapped.map((id) => ({ id }));
+      if (sql.includes('FROM users u')) return [{ id: 100, email: 'creator@vpbank.com.vn' }];
       return [];
     }),
   };
@@ -83,6 +84,19 @@ describe('LogicalTermImportService', () => {
     expect(res.issues).toEqual([]);
     expect(res.summary.logical_terms).toEqual({ total: 2, valid: 2, created: 2, updated: 0, unchanged: 0, failed: 0 });
     expect(h.writeService.create.mock.calls[0]).toEqual([expect.objectContaining({ physical_term_ids: [] }), 1]);
+  });
+
+  it('Người tạo (email) is recorded as the creator; an unknown email fails the row', async () => {
+    const { file: sample } = await exampleWithCodes();
+    const file = await editSheet(sample, LAYOUT, (s, col) => {
+      s.getCell(2, col('created_by')).value = 'Creator@vpbank.com.vn';
+      s.getCell(3, col('created_by')).value = 'nobody@vpbank.com.vn';
+    });
+    const h = harness();
+    const res = await h.service.import(file, false, CALLER);
+    expect(h.writeService.create).toHaveBeenCalledTimes(1);
+    expect(h.writeService.create.mock.calls[0][1]).toBe(100);
+    expect(at(res.issues, 'created_by', 3)).toEqual(['USER_NOT_FOUND']);
   });
 
   it('an existing code (any case) updates description / example and keeps the mapped physical terms', async () => {
@@ -146,6 +160,7 @@ describe('LogicalTermImportService', () => {
       ['code', 'r'],
       ['short_description', 'r'],
       ['example_value', 'o'],
+      ['created_by', 'o'],
     ]);
   });
 });

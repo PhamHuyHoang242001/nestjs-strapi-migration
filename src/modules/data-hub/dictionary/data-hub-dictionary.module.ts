@@ -8,10 +8,12 @@ import { LogicalTermWriteService } from './logical-term-write.service';
 import { PhysicalTermController } from './physical-term.controller';
 import { PhysicalTermDetailService } from './physical-term-detail.service';
 import { PhysicalTermQueryService } from './physical-term-query.service';
+import { PhysicalTermStatusService } from './physical-term-status.service';
 import { SourceTableController } from './source-table.controller';
 import { SourceTableQueryService } from './source-table-query.service';
 
-// Data dictionary: logical terms (CRUD, mapping, history, export), read-only physical terms and source tables.
+// Data dictionary: logical terms (CRUD, mapping, history, export), physical terms (read + active/inactive) and
+// read-only source tables.
 @Module({
   imports: [DataHubCommonModule],
   controllers: [LogicalTermController, PhysicalTermController, SourceTableController],
@@ -22,6 +24,7 @@ import { SourceTableQueryService } from './source-table-query.service';
     LogicalTermExportService,
     PhysicalTermQueryService,
     PhysicalTermDetailService,
+    PhysicalTermStatusService,
     SourceTableQueryService,
   ],
 })

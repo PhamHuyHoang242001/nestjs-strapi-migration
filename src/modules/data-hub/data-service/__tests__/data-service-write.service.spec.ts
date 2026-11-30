@@ -18,6 +18,7 @@ const ownTerm = {
   example_value: null,
   source_table_id: 5,
   logical_term_id: null,
+  status: 'active',
 };
 const termLabelRow = {
   id: 7,
@@ -37,10 +38,10 @@ const SUPER = { id: 1, type: 'super_admin' };
 function makeHarness(overrides: Handler[] = []) {
   const calls: Array<{ sql: string; params: unknown[] }> = [];
   const defaults: Handler[] = [
-    // tables the service already uses, source tables / own terms (lock FOR UPDATE, so before the package lock)
-    [/SELECT DISTINCT p.source_table_id AS id/, [{ id: 5 }]],
+    // source tables, picked terms (lock FOR UPDATE, so before the package lock) and the active version's terms
     [/FROM data_hub_source_tables st WHERE st.id = ANY/, [{ id: 5, name: 'dw.t', description: null, usable: true }]],
-    [/WHERE p.data_service_id = \$1 AND/, [ownTerm]],
+    [/WHERE p.id = ANY\(\$1::int\[\]\) AND/, [ownTerm]],
+    [/SELECT l.physical_term_id AS id FROM data_hub_data_services s/, [{ id: 7 }]],
     [/JOIN UNNEST\(\$1::int\[\], \$2::text\[\]\)/, []],
     [/FROM data_hub_physical_terms t JOIN data_hub_source_tables st/, [termLabelRow]],
     [
@@ -236,8 +237,8 @@ describe('DataHubDataServiceWriteService.create', () => {
     expect(find(/INSERT INTO data_hub_data_services/)).toHaveLength(0);
   });
 
-  it('INVALID_PHYSICAL_TERMS when the body names a term the service does not own (no version written)', async () => {
-    const { service, find } = makeHarness([[/WHERE p.data_service_id = \$1 AND/, []]]);
+  it('INVALID_PHYSICAL_TERMS when the body names a term that does not exist (no version written)', async () => {
+    const { service, find } = makeHarness([[/WHERE p.id = ANY\(\$1::int\[\]\) AND/, []]]);
     await expect(service.update(10, toUpdate(baseDto()), as(1))).rejects.toThrow('INVALID_PHYSICAL_TERMS: 7');
     expect(find(/INSERT INTO data_hub_data_service_versions/)).toHaveLength(0);
   });

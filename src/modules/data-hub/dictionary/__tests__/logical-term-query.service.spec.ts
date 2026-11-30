@@ -9,8 +9,7 @@ const physicalRow = {
   example_value: 'e',
   st_id: 5,
   st_name: 'dw.customer',
-  ds_id: 3,
-  service_code: 'API-1',
+  data_services: [{ id: 3, service_code: 'API-1', service_type: 'API', status: 'active', name: 'Svc' }],
 };
 
 describe('LogicalTermQueryService.list', () => {
@@ -87,7 +86,7 @@ describe('LogicalTermQueryService.getById', () => {
 describe('LogicalTermQueryService physicals', () => {
   const rows = [{ id: 1, code: 'A', short_description: 'd', example_value: null }];
 
-  it('tree and detail read live physicals of active live services with their source table and service', async () => {
+  it('tree and detail read live active physicals with their source table and the services using them', async () => {
     const { dataSource, calls } = makeSqlMock([
       [
         /FROM data_hub_logical_terms lt WHERE lt.id = \$1/,
@@ -98,13 +97,13 @@ describe('LogicalTermQueryService physicals', () => {
     const service = new LogicalTermQueryService(dataSource as never, userRefsStub as never);
     const res = await service.getById(1);
     const physicalSql = calls.find((c) => /WHERE p.logical_term_id = ANY/.test(c.sql))?.sql ?? '';
-    expect(physicalSql).toContain("os.status = 'active'");
-    expect(physicalSql).toContain('ov.id = os.active_version_id');
-    expect(physicalSql).toContain('os.id = p.data_service_id');
+    expect(physicalSql).toContain("p.status = 'active'");
+    expect(physicalSql).toContain('us.active_version_id = ul.data_service_version_id');
+    expect(physicalSql).not.toContain('data_service_id');
     expect(res.physical_terms[0]).toMatchObject({
       code: 'c1',
       source_table: { id: 5, name: 'dw.customer' },
-      data_service: { id: 3, service_code: 'API-1' },
+      data_services: [{ id: 3, service_code: 'API-1', service_type: 'API', status: 'active', name: 'Svc' }],
     });
   });
 

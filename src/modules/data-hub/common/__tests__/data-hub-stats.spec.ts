@@ -33,17 +33,14 @@ describe('DataHubStatsService', () => {
     expect(sql).toContain("s.deleted_at IS NULL AND s.is_deleted IS NOT TRUE AND s.status = 'active'");
     expect(sql).toContain('JOIN data_hub_data_service_versions v ON v.id = s.active_version_id');
     expect(sql).toContain("c.deleted_at IS NULL AND c.is_deleted IS NOT TRUE AND c.status = 'active'");
-    // logical terms are live-only; physical terms are live and owned by an active live service
+    // logical terms are live-only; physical terms are live and active (their own status)
     expect(sql).toContain('FROM data_hub_logical_terms lt WHERE lt.deleted_at IS NULL');
-    expect(sql).toContain('FROM data_hub_physical_terms pt WHERE pt.deleted_at IS NULL');
     expect(sql).toContain(
-      "WHERE os.id = pt.data_service_id AND os.deleted_at IS NULL AND os.is_deleted IS NOT TRUE AND os.status = 'active'",
+      "FROM data_hub_physical_terms pt WHERE pt.deleted_at IS NULL AND pt.is_deleted IS NOT TRUE AND pt.status = 'active'",
     );
-    expect(sql).toContain('ov.id = os.active_version_id AND ov.deleted_at IS NULL');
     // consumers with a connection use the list filter's active-link rule
     expect(sql).toContain('data_hub_data_service_version_consumers l');
     expect(sql).toContain('WHERE l.consumer_id = c.id');
-    expect(sql).not.toContain('pt.status');
     expect(sql).not.toMatch(/SELECT\s+\*/);
   });
 

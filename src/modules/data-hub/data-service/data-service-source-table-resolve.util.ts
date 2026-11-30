@@ -80,15 +80,3 @@ export async function lockTables(manager: EntityManager, ids: number[]): Promise
     [[...new Set(ids)]],
   );
 }
-
-// A table no live term points to any more (from any service, active or not) is deleted with them: a deleted
-// table no longer exists, so its name is free again.
-export async function deleteEmptyTables(manager: EntityManager, ids: number[], userId: number): Promise<void> {
-  if (ids.length === 0) return;
-  await manager.query(
-    `UPDATE data_hub_source_tables st SET deleted_at = NOW(), is_deleted = true, updated_by = $2, updated_at = NOW()
-     WHERE st.id = ANY($1) AND ${liveSql('st')}
-       AND NOT EXISTS (SELECT 1 FROM data_hub_physical_terms p WHERE p.source_table_id = st.id AND ${liveSql('p')})`,
-    [ids, userId],
-  );
-}

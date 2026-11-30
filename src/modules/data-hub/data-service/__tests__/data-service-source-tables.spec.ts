@@ -1,11 +1,13 @@
 import { makeSqlMock, SqlHandler } from '../../dictionary/__tests__/dictionary-test-helpers';
 import { syncSourceTables } from '../data-service-source-tables.util';
 
-const OWN = /WHERE p.data_service_id = \$1 AND .*FOR UPDATE/s;
+// Terms picked by id in the body (the service's own or shared ones), row-locked.
+const PICKED = /WHERE p.id = ANY\(\$1::int\[\]\) AND .*FOR UPDATE/s;
+// Terms on the service's active version.
+const LINKED = /SELECT l.physical_term_id AS id FROM data_hub_data_services s/;
+const linked = (...ids: number[]): [RegExp, () => unknown[]] => [LINKED, () => ids.map((id) => ({ id }))];
 const TABLES = /AS usable\s+FROM data_hub_source_tables st WHERE st.id = ANY/;
-const PREVIOUS = /SELECT DISTINCT p.source_table_id AS id FROM data_hub_physical_terms p/;
 const LOCK_TABLES = /SELECT st.id FROM data_hub_source_tables st WHERE st.id = ANY\(\$1\).*ORDER BY st.id FOR UPDATE/s;
-const DELETE_EMPTY = /UPDATE data_hub_source_tables st SET deleted_at = NOW\(\)/;
 const NAME_CHECK = /WHERE .*LOWER\(st.name\) = \$1/s;
 const CODES_TAKEN = /JOIN UNNEST\(\$1::int\[\], \$2::text\[\]\)/;
 const TERM_UPDATE = /UPDATE data_hub_physical_terms p\s+SET code = u.code/;
@@ -24,6 +26,7 @@ const own = (over: Record<string, unknown> = {}) => ({
   example_value: null,
   source_table_id: 5,
   logical_term_id: null,
+  status: 'active',
   ...over,
 });
 
@@ -56,21 +59,22 @@ describe('syncSourceTables', () => {
     const table = calls.find((c) => /INSERT INTO data_hub_source_tables/.test(c.sql));
     expect(table?.params).toEqual(['dw.new', 'x', 1, 3]);
     const term = calls.find((c) => /INSERT INTO data_hub_physical_terms/.test(c.sql));
-    expect(term?.params).toEqual([[30], ['a'], ['td'], ['VARCHAR'], [false], [null], [20], [null], 10, 3]);
+    expect(term?.params).toEqual([[30], ['a'], ['td'], ['VARCHAR'], [false], [null], [20], [null], 3]);
     expect(calls.find((c) => NAME_CHECK.test(c.sql))?.params).toEqual(['dw.new', null]);
   });
 
-  it('keeps an unchanged term without writing it, soft-deletes the terms left out', async () => {
+  it('keeps an unchanged term without writing it; a term left out is only left off the version, never deleted', async () => {
     const { promise, calls } = run(
       [
         [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
-        [OWN, () => [own(), own({ id: 8, code: 'old', logical_term_id: 4 })]],
+        [PICKED, () => [own()]],
+        linked(7, 8),
       ],
       [{ id: 5, name: 'dw.t', terms: [{ id: 7, code: 'cust_id', technical_description: 'd', data_type: 'VARCHAR' }] }],
     );
-    await expect(promise).resolves.toEqual({ termIds: [7], affectedLogicalIds: [4] });
-    const del = calls.find((c) => /SET deleted_at = NOW\(\), is_deleted = true/.test(c.sql));
-    expect(del?.params).toEqual([[8], 3]);
+    await expect(promise).resolves.toEqual({ termIds: [7], affectedLogicalIds: [] });
+    expect(calls.find((c) => PICKED.test(c.sql))?.params).toEqual([[7]]);
+    expect(calls.some((c) => /deleted_at = NOW\(\)/.test(c.sql))).toBe(false);
     expect(calls.some((c) => TERM_UPDATE.test(c.sql) || PARK.test(c.sql))).toBe(false);
     expect(calls.some((c) => /UPDATE data_hub_source_tables/.test(c.sql))).toBe(false);
   });
@@ -79,7 +83,8 @@ describe('syncSourceTables', () => {
     const { promise, calls } = run(
       [
         [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
-        [OWN, () => [own({ logical_term_id: 2 })]],
+        [PICKED, () => [own({ logical_term_id: 2 })]],
+        linked(7),
       ],
       [
         {
@@ -98,7 +103,8 @@ describe('syncSourceTables', () => {
     const { promise, calls } = run(
       [
         [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
-        [OWN, () => [own({ logical_term_id: 2 })]],
+        [PICKED, () => [own({ logical_term_id: 2 })]],
+        linked(7),
       ],
       [
         {
@@ -113,11 +119,12 @@ describe('syncSourceTables', () => {
     expect(upd?.params).toEqual([[7], ['cust_no'], ['d2'], ['VARCHAR'], [false], ['e'], [5], [2], 3]);
   });
 
-  it('swaps codes between two own terms: both are parked first, then written, then new terms inserted', async () => {
+  it('swaps codes between two picked terms: both are parked first, then written, then new terms inserted', async () => {
     const { promise, calls } = run(
       [
         [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
-        [OWN, () => [own({ id: 7, code: 'x' }), own({ id: 8, code: 'y' })]],
+        [PICKED, () => [own({ id: 7, code: 'x' }), own({ id: 8, code: 'y' })]],
+        linked(7, 8),
         reserve(9),
       ],
       [
@@ -155,15 +162,16 @@ describe('syncSourceTables', () => {
           ],
         ],
         [/FROM data_hub_logical_terms lt/, () => [{ id: 3 }, { id: 4 }]],
-        [OWN, () => [own()]],
+        [PICKED, () => [own()]],
+        linked(7),
       ],
       [{ id: 5, name: 'dw.t2', terms: [{ id: 7, code: 'cust_id', technical_description: 'd', data_type: 'VARCHAR' }] }],
     );
     await expect(promise).resolves.toEqual({ termIds: [7], affectedLogicalIds: [3] });
-    expect(calls.find((c) => MAPPED.test(c.sql))?.params).toEqual([10, [5]]);
+    expect(calls.find((c) => MAPPED.test(c.sql))?.params).toEqual([[7], [5]]);
     const lockAt = calls.findIndex((c) => /FROM data_hub_logical_terms lt/.test(c.sql));
     expect(lockAt).toBeGreaterThan(-1);
-    expect(lockAt).toBeLessThan(calls.findIndex((c) => OWN.test(c.sql)));
+    expect(lockAt).toBeLessThan(calls.findIndex((c) => PICKED.test(c.sql)));
   });
 
   it('maps terms to logical terms: re-mapping versions both logicals, unknown logical ids are rejected', async () => {
@@ -173,7 +181,8 @@ describe('syncSourceTables', () => {
         [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
         [MAPPED, () => [{ logical_term_id: 2, in_renamed: false }]],
         [LOCK, () => [{ id: 2 }, { id: 4 }]],
-        [OWN, () => [own({ logical_term_id: 2 })]],
+        [PICKED, () => [own({ logical_term_id: 2 })]],
+        linked(7),
         reserve(9),
       ],
       [
@@ -209,7 +218,6 @@ describe('syncSourceTables', () => {
       [null],
       [5],
       [4],
-      10,
       3,
     ]);
 
@@ -226,31 +234,90 @@ describe('syncSourceTables', () => {
     await expect(bad.promise).rejects.toThrow('INVALID_LOGICAL_TERMS: 99');
   });
 
-  it('locks the tables involved first and deletes a table the service left empty (its name is freed)', async () => {
+  it('locks the body tables first and never deletes a table the service left', async () => {
     const { promise, calls } = run(
       [
-        [PREVIOUS, () => [{ id: 5 }, { id: 6 }]],
         [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
-        [OWN, () => [own(), own({ id: 8, code: 'old', source_table_id: 6 })]],
+        [PICKED, () => [own()]],
+        linked(7, 8),
       ],
       [{ id: 5, name: 'dw.t', terms: [{ id: 7, code: 'cust_id', technical_description: 'd', data_type: 'VARCHAR' }] }],
     );
     await expect(promise).resolves.toEqual({ termIds: [7], affectedLogicalIds: [] });
     const lock = calls.findIndex((c) => LOCK_TABLES.test(c.sql));
-    expect(calls[lock].params).toEqual([[5, 6]]);
+    expect(calls[lock].params).toEqual([[5]]);
     expect(lock).toBeLessThan(calls.findIndex((c) => TABLES.test(c.sql)));
-    // only table 6 (left by the service) is a candidate; the NOT EXISTS keeps it if another service still uses it
-    const del = calls.find((c) => DELETE_EMPTY.test(c.sql));
-    expect(del?.params).toEqual([[6], 3]);
-    expect(del?.sql).toContain('NOT EXISTS (SELECT 1 FROM data_hub_physical_terms p WHERE p.source_table_id = st.id');
+    expect(calls.some((c) => /UPDATE data_hub_source_tables st SET deleted_at/.test(c.sql))).toBe(false);
+  });
+
+  it('picks an active term of the table that another service uses: linked as is, nothing inserted', async () => {
+    const { promise, calls } = run(
+      [
+        [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
+        [PICKED, () => [own({ id: 40 })]],
+        linked(),
+      ],
+      [{ id: 5, name: 'dw.t', terms: [{ id: 40, code: 'cust_id', technical_description: 'd', data_type: 'VARCHAR' }] }],
+    );
+    await expect(promise).resolves.toEqual({ termIds: [40], affectedLogicalIds: [] });
+    expect(calls.some((c) => /INSERT INTO data_hub_physical_terms/.test(c.sql) || TERM_UPDATE.test(c.sql))).toBe(false);
+    // its own code is not counted as taken
+    expect(calls.find((c) => CODES_TAKEN.test(c.sql))?.params).toEqual([[5], ['cust_id'], [40]]);
+  });
+
+  it('an edit of a shared term is written once and shows on every service using it', async () => {
+    const { promise, calls } = run(
+      [
+        [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
+        [PICKED, () => [own({ id: 40 })]],
+        linked(),
+      ],
+      [
+        {
+          id: 5,
+          name: 'dw.t',
+          terms: [{ id: 40, code: 'cust_id', technical_description: 'd2', data_type: 'VARCHAR' }],
+        },
+      ],
+    );
+    await expect(promise).resolves.toEqual({ termIds: [40], affectedLogicalIds: [] });
+    expect(calls.find((c) => TERM_UPDATE.test(c.sql))?.params[0]).toEqual([40]);
+  });
+
+  it('400 for a term of another table, or an inactive term the service does not have yet', async () => {
+    const otherTable = run(
+      [
+        [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
+        [PICKED, () => [own({ id: 40, source_table_id: 6 })]],
+        linked(),
+      ],
+      [{ id: 5, name: 'dw.t', terms: [{ id: 40, code: 'cust_id', technical_description: 'd', data_type: 'VARCHAR' }] }],
+    );
+    await expect(otherTable.promise).rejects.toThrow('INVALID_PHYSICAL_TERMS: 40');
+    const inactive = run(
+      [
+        [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
+        [PICKED, () => [own({ id: 40, status: 'inactive' })]],
+        linked(),
+      ],
+      [{ id: 5, name: 'dw.t', terms: [{ id: 40, code: 'cust_id', technical_description: 'd', data_type: 'VARCHAR' }] }],
+    );
+    await expect(inactive.promise).rejects.toThrow('INVALID_PHYSICAL_TERMS: 40');
+    // a term the service already has may still be moved to another of its tables
+    const move = run(
+      [
+        [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
+        [PICKED, () => [own({ id: 7, source_table_id: 6 })]],
+        linked(7),
+      ],
+      [{ id: 5, name: 'dw.t', terms: [{ id: 7, code: 'cust_id', technical_description: 'd', data_type: 'VARCHAR' }] }],
+    );
+    await expect(move.promise).resolves.toEqual({ termIds: [7], affectedLogicalIds: [] });
   });
 
   it('renames an existing table after checking the new name is free', async () => {
     const { promise, calls } = run(
-      [
-        [TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]],
-        [OWN, () => []],
-      ],
+      [[TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]]],
       [{ id: 5, name: 'dw.t2', description: 'desc', terms: [] }],
     );
     await promise;
@@ -268,17 +335,16 @@ describe('syncSourceTables', () => {
     const scopeSql = scopeCall?.sql ?? '';
     expect(scopeSql).toContain('$2::int[] IS NULL');
     expect(scopeSql).toContain('st.department_id = ANY($2::int[])');
-    expect(scopeSql).toContain('sv.department_id = ANY($2::int[])');
-    expect(scopeSql).toContain('sp.data_service_id = $3::int');
-    // a table used only by inactive services cannot be picked by another service
-    expect(scopeSql).toMatch(/EXISTS \(SELECT 1 FROM data_hub_physical_terms ap .*os.status = 'active'/s);
+    expect(scopeSql).toContain('uv.department_id = ANY($2::int[])');
+    // the edited service keeps the tables of the terms on its active version
+    expect(scopeSql).toContain('ss.id = $3::int');
     expect(scopeCall?.params).toEqual([[5], [1, 2], 10]);
 
     const missing = run([[TABLES, () => []]], [{ id: 5, name: 'x', terms: [] }]);
     await expect(missing.promise).rejects.toThrow('INVALID_SOURCE_TABLES: 5');
   });
 
-  it('409 when a new table name is taken or a code exists in the table for another service', async () => {
+  it('409 when a new table name is taken or a new code already exists in the table (pick that term instead)', async () => {
     const name = run([[NAME_CHECK, () => [{ id: 1 }]]], [{ name: 'DW.T', terms: [] }]);
     await expect(name.promise).rejects.toThrow('SOURCE_TABLE_NAME_EXISTS: DW.T');
 
@@ -291,11 +357,11 @@ describe('syncSourceTables', () => {
     );
     await expect(code.promise).rejects.toThrow('PHYSICAL_CODE_EXISTS: dw.t.cust_id');
     const check = code.calls.find((c) => CODES_TAKEN.test(c.sql));
-    expect(check?.params).toEqual([[5], ['cust_id'], 10]);
+    expect(check?.params).toEqual([[5], ['cust_id'], []]);
     expect(code.calls.some((c) => /INSERT INTO data_hub_physical_terms/.test(c.sql))).toBe(false);
   });
 
-  it('400 for a term id the service does not own', async () => {
+  it('400 for a term id that does not exist', async () => {
     const { promise } = run(
       [[TABLES, () => [{ id: 5, name: 'dw.t', description: null, usable: true }]]],
       [{ id: 5, name: 'dw.t', terms: [{ id: 99, code: 'x', technical_description: 'd', data_type: 'VARCHAR' }] }],

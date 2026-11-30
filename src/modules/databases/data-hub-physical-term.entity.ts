@@ -1,9 +1,10 @@
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseSoftDeleteEntity } from '@configuration/base-entity';
+import { DataHubStatus } from './data-hub-enums';
 import { DataHubLogicalTerm } from './data-hub-logical-term.entity';
 
-// Physical term of one data service, grouped by a source table; code is unique inside its source table.
-// May be unmapped (logical_term_id null). Deletion is a soft delete; old service versions keep their links.
+// Physical term of a source table, shared by every service whose active version links it; code is unique inside
+// its source table. May be unmapped (logical_term_id null). Inactive terms cannot be put on a service.
 @Entity('data_hub_physical_terms')
 export class DataHubPhysicalTerm extends BaseSoftDeleteEntity {
   @Column({ type: 'varchar', length: 255 })
@@ -28,8 +29,8 @@ export class DataHubPhysicalTerm extends BaseSoftDeleteEntity {
   @Column({ type: 'int' })
   public source_table_id: number;
 
-  @Column({ type: 'int' })
-  public data_service_id: number;
+  @Column({ type: 'varchar', length: 50, default: DataHubStatus.ACTIVE })
+  public status: DataHubStatus;
 
   @Column({ type: 'int' })
   public created_by: number;

@@ -1,6 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import * as ExcelJS from 'exceljs';
-import { SourceTableService } from '../import-lookups.service';
+import { ExistingSourceTable, SourceTableService } from '../import-lookups.service';
 import { SourceTableImportService } from '../import-source-tables.service';
 import { SourceTableImportTemplateService } from '../import-templates.service';
 import { SOURCE_TABLE_IMPORT_LAYOUT as LAYOUT } from '../import-layouts';
@@ -45,7 +45,33 @@ const existingService = (): SourceTableService => ({
   ],
 });
 
-function harness(opts: { canUpdate?: boolean; tableNames?: string[]; services?: SourceTableService[] } = {}) {
+// A live source table of the system (by name) with the given terms.
+const systemTable = (
+  name: string,
+  id: number,
+  terms: Array<{ id: number; code: string; status?: string }> = [],
+): ExistingSourceTable => ({
+  id,
+  name,
+  description: 'sys',
+  terms: new Map(
+    terms.map((t) => [
+      t.code.toLowerCase(),
+      {
+        id: t.id,
+        code: t.code,
+        technical_description: 'stored',
+        data_type: 'VARCHAR',
+        is_required: false,
+        example_value: null,
+        logical_term: null,
+        status: t.status ?? 'active',
+      },
+    ]),
+  ),
+});
+
+function harness(opts: { canUpdate?: boolean; tables?: ExistingSourceTable[]; services?: SourceTableService[] } = {}) {
   const services = new Map((opts.services ?? [existingService()]).map((s) => [s.code.toLowerCase(), s]));
   const lookup = {
     services: jest.fn(() => Promise.resolve(services)),
@@ -57,7 +83,7 @@ function harness(opts: { canUpdate?: boolean; tableNames?: string[]; services?: 
         ]),
       ),
     ),
-    tableNames: jest.fn(() => Promise.resolve(new Set(opts.tableNames ?? []))),
+    tables: jest.fn(() => Promise.resolve(new Map((opts.tables ?? []).map((t) => [t.name.toLowerCase(), t])))),
   };
   const access = {
     writableDepartmentIds: jest.fn(() => Promise.resolve(null)),
@@ -144,7 +170,7 @@ describe('SourceTableImportService', () => {
   });
 
   it('appends terms to a table the service already uses, without a name conflict', async () => {
-    const h = harness({ tableNames: ['own_table'] });
+    const h = harness({ tables: [systemTable('OWN_TABLE', 500, [{ id: 900, code: 'OLD_COL' }])] });
     const file = await edit(await exampleFile(), (s) => {
       for (const r of [2, 3, 4]) s.getCell(`B${r}`).value = 'own_table';
     });
@@ -156,7 +182,7 @@ describe('SourceTableImportService', () => {
   });
 
   it('reports by cell and applies nothing when one row of the service is bad', async () => {
-    const h = harness({ tableNames: ['other_table'] });
+    const h = harness({ tables: [systemTable('other_table', 600)] });
     const file = await edit(await exampleFile(), (s) => {
       s.getCell(2, colOf(LAYOUT, 'logical_code')).value = 'NO_SUCH_LOGICAL';
       s.getCell(4, colOf(LAYOUT, 'code')).value = 'dob';
@@ -169,8 +195,8 @@ describe('SourceTableImportService', () => {
     expect(res.source_tables.map((e) => e.status)).toEqual(['failed', 'skipped', 'failed']);
   });
 
-  it('rejects an existing table of another service, an unknown service, a code already in the own table and a missing permission', async () => {
-    const h = harness({ tableNames: ['c360_x'] });
+  it('rejects a code already in the own table, an unknown service and a missing permission', async () => {
+    const h = harness({ tables: [systemTable('C360_X', 600)] });
     const file = await edit(await exampleFile(), (s) => {
       s.getCell(2, colOf(LAYOUT, 'table_name')).value = 'C360_X';
       s.getCell(3, colOf(LAYOUT, 'table_name')).value = 'OWN_TABLE';
@@ -179,12 +205,41 @@ describe('SourceTableImportService', () => {
     });
     const res = await h.service.import(file, true, CALLER);
     const at = (cell: string) => res.issues.filter((i) => `${i.column}${i.row}` === cell).map((i) => i.code);
-    expect(at(`${letterOfKey(LAYOUT, 'table_name')}2`)).toEqual(['SOURCE_TABLE_NAME_EXISTS']);
+    // a table of the system the service does not use yet takes the row (no name conflict)
+    expect(at(`${letterOfKey(LAYOUT, 'table_name')}2`)).toEqual([]);
     expect(at(`${letterOfKey(LAYOUT, 'code')}3`)).toEqual(['PHYSICAL_CODE_EXISTS']);
     expect(at(`${letterOfKey(LAYOUT, 'service_code')}4`)).toEqual(['SERVICE_NOT_FOUND']);
 
     const denied = await harness({ canUpdate: false }).service.import(await exampleFile(), true, CALLER);
     expect(denied.issues.map((i) => i.code)).toEqual(['PERMISSION_DENIED', 'PERMISSION_DENIED', 'PERMISSION_DENIED']);
+  });
+
+  it('uses a table of another service: a code already there picks that term as stored, a new code creates one', async () => {
+    const h = harness({ tables: [systemTable('C360_X', 600, [{ id: 950, code: 'CIF_NO' }])] });
+    const file = await edit(await exampleFile(), (s) => {
+      for (const r of [2, 3, 4]) s.getCell(r, colOf(LAYOUT, 'table_name')).value = 'c360_x';
+    });
+    const res = await h.service.import(file, false, CALLER);
+    // the reuse is reported as a warning on the code cell; the service is still written
+    expect(res.issues.map((i) => [i.code, i.warning])).toEqual([['PHYSICAL_TERM_REUSED', true]]);
+    const body = bodyOf(h);
+    expect(body.source_tables[1]).toMatchObject({ id: 600, name: 'C360_X', description: 'sys' });
+    const terms = body.source_tables[1].terms as Array<Record<string, unknown>>;
+    expect(terms.map((t) => [t.id, t.code, t.technical_description])).toEqual([
+      [950, 'CIF_NO', 'stored'],
+      [undefined, 'DOB', expect.any(String)],
+      [undefined, 'FULL_NAME', expect.any(String)],
+    ]);
+  });
+
+  it('rejects a code whose term in the table is inactive', async () => {
+    const h = harness({ tables: [systemTable('C360_X', 600, [{ id: 950, code: 'CIF_NO', status: 'inactive' }])] });
+    const file = await edit(await exampleFile(), (s) => {
+      for (const r of [2, 3, 4]) s.getCell(r, colOf(LAYOUT, 'table_name')).value = 'c360_x';
+    });
+    const res = await h.service.import(file, false, CALLER);
+    expect(res.issues.map((i) => i.code)).toEqual(['PHYSICAL_TERM_INACTIVE']);
+    expect(h.writeService.update).not.toHaveBeenCalled();
   });
 
   it('a failing update marks the service rows and does not throw', async () => {

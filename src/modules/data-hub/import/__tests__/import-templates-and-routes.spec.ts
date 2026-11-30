@@ -33,7 +33,11 @@ import { loadBook } from './import-test-helpers';
 
 // The agreed import templates: row 1 holds exactly these names, in this order.
 const EXPECTED_HEADERS: Array<[string, ImportLayout, string[]]> = [
-  ['logical term', LOGICAL_TERM_IMPORT_LAYOUT, ['STT', 'Thuật ngữ Chuẩn hoá (Logical Term)', 'Mô tả', 'Ví dụ']],
+  [
+    'logical term',
+    LOGICAL_TERM_IMPORT_LAYOUT,
+    ['STT', 'Thuật ngữ Chuẩn hoá (Logical Term)', 'Mô tả', 'Ví dụ', 'Người tạo (email)'],
+  ],
   [
     'API',
     SERVICE_IMPORT_LAYOUTS.API,
@@ -65,6 +69,7 @@ const EXPECTED_HEADERS: Array<[string, ImportLayout, string[]]> = [
       'Khối chủ quản',
       'Đơn vị phát hành',
       'SO Dịch vụ',
+      'Người tạo (email)',
     ],
   ],
   [
@@ -94,6 +99,7 @@ const EXPECTED_HEADERS: Array<[string, ImportLayout, string[]]> = [
       'Khối chủ quản',
       'Đơn vị phát hành',
       'SO Dịch vụ',
+      'Người tạo (email)',
     ],
   ],
   [

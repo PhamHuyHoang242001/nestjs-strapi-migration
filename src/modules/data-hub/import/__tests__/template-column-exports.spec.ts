@@ -113,7 +113,13 @@ describe('Thuật ngữ chuẩn hoá export', () => {
       exportExcelSheetsToResponse(res, 'thuat-ngu-chuan-hoa', [layoutSheet(LOGICAL_TERM_IMPORT_LAYOUT, rows)]),
     );
     expect(book.worksheets[0].name).toBe('THUAT_NGU_CHUAN_HOA');
-    expect(headersOf(book.worksheets[0])).toEqual(['STT', 'Thuật ngữ Chuẩn hoá (Logical Term)', 'Mô tả', 'Ví dụ']);
+    expect(headersOf(book.worksheets[0])).toEqual([
+      'STT',
+      'Thuật ngữ Chuẩn hoá (Logical Term)',
+      'Mô tả',
+      'Ví dụ',
+      'Người tạo (email)',
+    ]);
     const { sheets } = await loadImportWorkbook(file, LOGICAL_TERM_IMPORT_LAYOUT);
     expect(sheets.TERMS.map((r) => r.values.code)).toEqual(['cif', 'dob']);
   });

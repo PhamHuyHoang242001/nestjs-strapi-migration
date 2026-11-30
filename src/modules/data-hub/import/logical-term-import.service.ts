@@ -3,10 +3,10 @@ import { DataSource } from 'typeorm';
 import { DataHubAccessService, DataHubCaller } from '../common/data-hub-access.service';
 import { DH_PERMISSIONS } from '../common/data-hub-permission-codes';
 import { liveSql } from '../common/data-hub-query.util';
-import { termOfActiveServiceSql } from '../common/source-table-groups.util';
+import { usableTermSql } from '../common/source-table-groups.util';
 import { LogicalTermWriteService } from '../dictionary/logical-term-write.service';
 import { LogicalTermImportRowDto } from './import-dto';
-import { checkRequired, ImportRunGuard } from './import-helpers.util';
+import { checkRequired, ImportRunGuard, lookupUser, uniqueLower, userMap } from './import-helpers.util';
 import { LOGICAL_TERM_IMPORT_LAYOUT } from './import-layouts';
 import {
   checkRowRight,
@@ -62,8 +62,9 @@ export class LogicalTermImportService {
     const rows = sheets[SHEET];
     const issues = new ImportIssueCollector(LOGICAL_TERM_IMPORT_LAYOUT);
     const key = (code: string) => code.toLowerCase();
-    const [existing, rights] = await Promise.all([
+    const [existing, users, rights] = await Promise.all([
       this.existingIds(rows.map((r) => r.values.code)),
+      userMap(this.dataSource, uniqueLower(rows.map((r) => r.values.created_by))),
       loadUpsertRights(this.access, caller, {
         create: DH_PERMISSIONS.LOGICAL_TERM_CREATE,
         update: DH_PERMISSIONS.LOGICAL_TERM_UPDATE,
@@ -85,6 +86,7 @@ export class LogicalTermImportService {
       if (v.code && (inFile.get(key(v.code)) ?? 0) > 1) {
         issues.add(SHEET, r.row, 'code', 'DUPLICATE_IN_FILE', `Mã "${v.code}" khai nhiều lần`);
       }
+      const createdBy = lookupUser(SHEET, r, 'created_by', users, issues);
       // An empty example clears it on update (the row is the term's full new state).
       const dto = await validateDto(
         LogicalTermImportRowDto,
@@ -102,7 +104,7 @@ export class LogicalTermImportService {
       if (entry.status === 'valid' && !dryRun) {
         await writeRow(entry, issues, async () =>
           existingId === undefined
-            ? this.writeService.create({ ...dto, physical_term_ids: [] }, caller.id)
+            ? this.writeService.create({ ...dto, physical_term_ids: [] }, createdBy ?? caller.id)
             : this.writeService.update(
                 existingId,
                 { ...dto, physical_term_ids: await this.mappedPhysicalIds(existingId) },
@@ -137,7 +139,7 @@ export class LogicalTermImportService {
   // the mapping as is; mappings of inactive services' terms are never touched by an update.
   private async mappedPhysicalIds(logicalTermId: number): Promise<number[]> {
     const rows: Array<{ id: number }> = await this.dataSource.query(
-      `SELECT p.id FROM data_hub_physical_terms p WHERE p.logical_term_id = $1 AND ${termOfActiveServiceSql('p')}`,
+      `SELECT p.id FROM data_hub_physical_terms p WHERE p.logical_term_id = $1 AND ${usableTermSql('p')}`,
       [logicalTermId],
     );
     return rows.map((r) => Number(r.id));

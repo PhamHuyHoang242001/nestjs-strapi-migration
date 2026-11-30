@@ -108,8 +108,10 @@ async function main(): Promise<void> {
       );
       for (const s of services) {
         const owned: unknown[] = await m.query(
-          'SELECT 1 FROM data_hub_physical_terms WHERE data_service_id = $1 AND deleted_at IS NULL LIMIT 1',
-          [s.id],
+          `SELECT 1 FROM data_hub_data_service_version_physical_terms l
+           JOIN data_hub_physical_terms p ON p.id = l.physical_term_id AND p.deleted_at IS NULL
+           WHERE l.data_service_version_id = $1 LIMIT 1`,
+          [s.active_version_id],
         );
         if (owned.length) {
           stats.skipped++;
@@ -134,9 +136,9 @@ async function main(): Promise<void> {
             const mapTo = !taken.has(base) && logicalCode ? (logicalId.get(logicalCode) ?? null) : null;
             const [row]: Array<{ id: number }> = await m.query(
               `INSERT INTO data_hub_physical_terms
-                 (code, technical_description, example_value, logical_term_id, source_table_id, data_service_id, created_by)
-               VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-              [code, description, example, mapTo, stId, s.id, s.created_by],
+                 (code, technical_description, example_value, logical_term_id, source_table_id, created_by)
+               VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+              [code, description, example, mapTo, stId, s.created_by],
             );
             taken.add(code.toLowerCase());
             termIds.push(Number(row.id));

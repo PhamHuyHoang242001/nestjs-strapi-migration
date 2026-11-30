@@ -17,6 +17,7 @@ describe('Dictionary controllers auth', () => {
   const physical = new PhysicalTermController(
     { available: jest.fn().mockResolvedValue('avail') } as never,
     { getById: jest.fn().mockResolvedValue({ id: 1 }) } as never,
+    { setStatus: jest.fn().mockResolvedValue({ id: 1, status: 'inactive' }) } as never,
   );
   const tables = new SourceTableController({
     list: jest.fn().mockResolvedValue('list'),
@@ -29,6 +30,7 @@ describe('Dictionary controllers auth', () => {
     expect(() => logical.create({} as never, noUser)).toThrow('User not authenticated');
     expect(() => physical.available({} as never, noUser)).toThrow(ForbiddenException);
     expect(() => physical.getById(1, noUser)).toThrow(ForbiddenException);
+    expect(() => physical.setStatus(1, { status: 'inactive' } as never, noUser)).toThrow(ForbiddenException);
     expect(() => tables.list({} as never, noUser)).toThrow(ForbiddenException);
     expect(() => tables.selectable({} as never, noUser)).toThrow(ForbiddenException);
     expect(() => tables.terms(1, noUser)).toThrow(ForbiddenException);
@@ -39,6 +41,10 @@ describe('Dictionary controllers auth', () => {
     await expect(logical.create({} as never, withUser)).resolves.toBe('created');
     await expect(physical.available({} as never, withUser)).resolves.toBe('avail');
     await expect(physical.getById(1, withUser)).resolves.toEqual({ id: 1 });
+    await expect(physical.setStatus(1, { status: 'inactive' } as never, withUser)).resolves.toEqual({
+      id: 1,
+      status: 'inactive',
+    });
     await expect(tables.list({} as never, withUser)).resolves.toBe('list');
     await expect(tables.selectable({} as never, withUser)).resolves.toBe('sel');
     await expect(tables.terms(4, withUser)).resolves.toBe('terms');

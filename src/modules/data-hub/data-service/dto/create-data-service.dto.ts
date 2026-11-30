@@ -126,7 +126,8 @@ export class CreateDataServiceDto {
   @Min(1, { each: true })
   readonly service_owner_user_ids: number[];
 
-  // Full desired set of the service's source tables and physical terms; terms left out are soft-deleted.
+  // Full desired set of the service's source tables and physical terms; terms left out are only left off the new
+  // version (a term belongs to its table and may be shared by other services).
   @ApiProperty({ required: false, type: [DataServiceSourceTableInputDto] })
   @IsOptional()
   @IsArray()

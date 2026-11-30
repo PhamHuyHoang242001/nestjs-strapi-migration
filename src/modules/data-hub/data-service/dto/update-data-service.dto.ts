@@ -6,7 +6,7 @@ import { DataServiceSourceTableInputDto } from './data-service-source-table.dto'
 
 // Edit sends the full new state; the service type is fixed at creation.
 export class UpdateDataServiceDto extends OmitType(CreateDataServiceDto, ['service_type', 'source_tables'] as const) {
-  // Required on edit: the service's terms left out are soft-deleted, so a missing field must not wipe them.
+  // Required on edit: the body is the full desired set, so a missing field must not unlink every term.
   @ApiProperty({ type: [DataServiceSourceTableInputDto] })
   @IsArray()
   @ArrayMaxSize(50)

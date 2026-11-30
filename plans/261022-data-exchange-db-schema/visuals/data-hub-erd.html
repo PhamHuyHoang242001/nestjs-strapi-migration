@@ -50,7 +50,7 @@ svg#links path.hl{stroke:var(--hl);stroke-width:2.2}
     <span><i style="background:#8a8f98"></i>Lịch sử</span>
     <span><b style="color:#1c5fb8">xanh</b> = FK (đường nối đi ra từ đúng field) · <b style="color:#7a3fb0">tím</b> = id user, chỉ lưu id, không FK</span>
     <span>Mọi bảng có thêm created_at, updated_at (không vẽ); bảng chính thêm deleted_at, is_deleted (soft delete), trừ bảng nối version_* và consumer_so_apps · UK live = duy nhất trong các dòng chưa xoá · Di chuột vào bảng để tô sáng quan hệ</span>
-    <span>Cập nhật theo schema sau migration 2611101600 (10/11/2026)</span>
+    <span>Cập nhật theo schema DB local (pg_dump 30/11/2026)</span>
   </div>
 </header>
 <div id="viewport"><div id="sizer"><div id="canvas"><svg id="links"></svg></div></div></div>
@@ -75,13 +75,13 @@ const T = {
   data_hub_data_service_version_api_specs: ['c-ver', [
     ['id','int','PK'],['data_service_version_id','int','FK,UK>data_hub_data_service_versions','UK live'],
     ['method','varchar(50)','','GET|POST|PUT|PATCH|DELETE'],['domain_id','int','FK>integration_domain_configs'],
-    ['endpoint_path','varchar(1000)'],['auth_type','varchar(50)','','enum'],['encryption','varchar(50)','','HYBRID|NONE'],['peak_tps','varchar(255)','','null'],
-    ['update_frequency','varchar(50)','','enum'],['sync_mode','varchar(50)','','SYNC|ASYNC'],
+    ['endpoint_path','varchar(1000)'],['auth_type','varchar(50)','','X_SECRET_KEY|X_IBM_CLIENT_ID|X_IBM_CLIENT_SECRET|CLIENT_ID|BEARER_TOKEN'],['encryption','varchar(50)','','HYBRID|NONE'],['peak_tps','varchar(255)','','null'],
+    ['update_frequency','varchar(50)','','REALTIME|NEAR_REALTIME|DAILY_D1|ADHOC'],['sync_mode','varchar(50)','','SYNC|ASYNC'],
     ['timeout','varchar(100)','','null'],['sample_request','jsonb','','null'],['sample_response','jsonb','','null']]],
   data_hub_data_service_version_sftp_specs: ['c-ver', [
     ['id','int','PK'],['data_service_version_id','int','FK,UK>data_hub_data_service_versions','UK live'],
     ['folder_path','varchar(1000)','','null'],['file_name_pattern','varchar(500)','','null'],
-    ['file_format','varchar(50)','','enum'],['export_frequency','varchar(50)','','enum'],
+    ['file_format','varchar(50)','','CSV|CSV_PIPE|PARQUET|XLSX|JSON|GZIP'],['export_frequency','varchar(50)','','DAILY_0200|HOURLY|W_1|M_1|ADHOC'],
     ['max_file_size','varchar(255)','','null'],['encryption','varchar(50)','','HYBRID|NONE'],
     ['flow_direction','varchar(50)','','PUSH|PULL, null']]],
   data_hub_data_service_histories: ['c-hist', [
@@ -141,7 +141,7 @@ const T = {
     ['created_by','int','U'],['updated_by','int','U','null']]],
   data_hub_physical_terms: ['c-dict', [
     ['id','int','PK'],['source_table_id','int','FK>data_hub_source_tables'],
-    ['code','varchar(255)','','UK + bảng nguồn (live)'],['data_service_id','int','FK>data_hub_data_services'],
+    ['code','varchar(255)','','UK + bảng nguồn (live)'],['status','varchar(50)','','active|inactive (inactive: không gắn được vào dịch vụ)'],
     ['technical_description','text'],['data_type','varchar(100)','','null'],['is_required','boolean','','default false'],
     ['example_value','varchar(1000)','','null'],['logical_term_id','int','FK>data_hub_logical_terms','null'],
     ['created_by','int','U'],['updated_by','int','U','null']]],

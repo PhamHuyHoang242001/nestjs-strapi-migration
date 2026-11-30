@@ -18,6 +18,7 @@ interface VersionExportRow {
   consumers: string[] | null;
   requesters: string[] | null;
   owners: string[] | null;
+  created_by: string | null;
   method: string | null;
   domain: string | null;
   endpoint_path: string | null;
@@ -58,6 +59,7 @@ export async function loadServiceExportRows(
             ${linked('data_hub_data_service_version_consumers', 'consumer_id', 'data_hub_consumers', 'code')} AS consumers,
             ${linked('data_hub_data_service_version_requesters', 'user_id', 'users', 'email')} AS requesters,
             ${linked('data_hub_data_service_version_service_owners', 'user_id', 'users', 'email')} AS owners,
+            cu.email AS created_by,
             a.method, dm.url AS domain, a.endpoint_path, a.auth_type, a.encryption AS api_encryption, a.peak_tps,
             a.update_frequency, a.sync_mode, a.timeout, a.sample_request, a.sample_response,
             f.folder_path, f.file_name_pattern, f.flow_direction, f.encryption AS sftp_encryption, f.file_format,
@@ -69,6 +71,8 @@ export async function loadServiceExportRows(
      LEFT JOIN data_hub_data_service_version_api_specs a ON a.data_service_version_id = v.id AND ${liveSql('a')}
      LEFT JOIN integration_domain_configs dm ON dm.id = a.domain_id
      LEFT JOIN data_hub_data_service_version_sftp_specs f ON f.data_service_version_id = v.id AND ${liveSql('f')}
+     LEFT JOIN data_hub_data_services s ON s.id = v.data_service_id
+     LEFT JOIN users cu ON cu.id = s.created_by
      WHERE v.id = ANY($1)`,
     [versionIds],
   );
@@ -108,6 +112,7 @@ export async function loadServiceExportRows(
         division: text(r.division),
         department: text(r.department),
         service_owners: listCell(r.owners ?? []),
+        created_by: text(r.created_by),
       },
     ]),
   );

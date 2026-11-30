@@ -50,7 +50,7 @@ export class DataServiceImportReferenceLookupService {
         codeMap(this.dataSource, 'data_hub_departments', pick('department')),
         consumerMap(this.dataSource, many(['consumers'])),
         domainMap(this.dataSource, urls),
-        userMap(this.dataSource, many(['requesters', 'service_owners'])),
+        userMap(this.dataSource, many(['requesters', 'service_owners', 'created_by'])),
         this.access.writableDepartmentIds(caller, 'create'),
         this.access.writableDepartmentIds(caller, 'update'),
         this.services(pick('service_code')),
@@ -137,13 +137,65 @@ export class SourceTableImportLookupService {
     return out;
   }
 
-  // Lower-case names of live source tables among the given ones (a new table may not take one).
-  async tableNames(names: string[]): Promise<Set<string>> {
-    if (names.length === 0) return new Set();
-    const rows: Array<{ name: string }> = await this.dataSource.query(
-      `SELECT st.name FROM data_hub_source_tables st WHERE LOWER(st.name) = ANY($1) AND ${liveSql('st')}`,
+  // Live source tables among the given names, by lower-case name, with their live terms (a row whose code is
+  // already in the table picks that term instead of creating one).
+  async tables(names: string[]): Promise<Map<string, ExistingSourceTable>> {
+    const out = new Map<string, ExistingSourceTable>();
+    if (names.length === 0) return out;
+    const rows: Array<{
+      st_id: number;
+      st_name: string;
+      st_description: string | null;
+      id: number | null;
+      code: string | null;
+      technical_description: string;
+      data_type: string | null;
+      is_required: boolean;
+      example_value: string | null;
+      logical_id: number | null;
+      logical_code: string | null;
+      status: string;
+    }> = await this.dataSource.query(
+      `SELECT st.id AS st_id, st.name AS st_name, st.description AS st_description, p.id, p.code,
+              p.technical_description, p.data_type, p.is_required, p.example_value, p.status,
+              lt.id AS logical_id, lt.code AS logical_code
+       FROM data_hub_source_tables st
+       LEFT JOIN data_hub_physical_terms p ON p.source_table_id = st.id AND ${liveSql('p')}
+       LEFT JOIN data_hub_logical_terms lt ON lt.id = p.logical_term_id AND ${liveSql('lt')}
+       WHERE LOWER(st.name) = ANY($1) AND ${liveSql('st')}
+       ORDER BY st.id, p.id`,
       [names.map(lower)],
     );
-    return new Set(rows.map((r) => lower(r.name)));
+    for (const r of rows) {
+      const key = lower(r.st_name);
+      const table = out.get(key) ?? {
+        id: Number(r.st_id),
+        name: r.st_name,
+        description: r.st_description,
+        terms: new Map(),
+      };
+      out.set(key, table);
+      if (r.id === null || r.code === null) continue;
+      table.terms.set(lower(r.code), {
+        id: Number(r.id),
+        code: r.code,
+        technical_description: r.technical_description,
+        data_type: r.data_type,
+        is_required: r.is_required,
+        example_value: r.example_value,
+        logical_term:
+          r.logical_id === null || r.logical_code === null ? null : { id: Number(r.logical_id), code: r.logical_code },
+        status: r.status,
+      });
+    }
+    return out;
   }
+}
+
+// A live source table of the system with its live terms by lower-case code.
+export interface ExistingSourceTable {
+  id: number;
+  name: string;
+  description: string | null;
+  terms: Map<string, DetailSourceTable['terms'][number] & { status: string }>;
 }

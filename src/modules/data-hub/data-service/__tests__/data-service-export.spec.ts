@@ -38,6 +38,7 @@ const DETAILS = [
     consumers: ['APP_CRM', 'APP_LOS'],
     requesters: ['a@vpbank.com.vn'],
     owners: ['so@vpbank.com.vn', 'so2@vpbank.com.vn'],
+    created_by: 'creator@vpbank.com.vn',
     method: 'GET',
     domain: 'https://api-int.vpbank.com.vn',
     endpoint_path: '/v1/x',
@@ -136,6 +137,7 @@ describe('DataHubDataServiceExportService', () => {
         division: 'EDA',
         department: 'C360',
         service_owners: 'so@vpbank.com.vn; so2@vpbank.com.vn',
+        created_by: 'creator@vpbank.com.vn',
       },
     ]);
     expect(rows.SFTP[0]).toMatchObject({

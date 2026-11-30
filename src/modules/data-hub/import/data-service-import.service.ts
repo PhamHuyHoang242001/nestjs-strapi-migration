@@ -9,6 +9,7 @@ import {
   ImportRunGuard,
   lookupCode,
   lookupMany,
+  lookupUser,
   resolveActiveConsumer,
   resolveUser,
 } from './import-helpers.util';
@@ -47,6 +48,8 @@ export interface ServiceDraft {
   code: string;
   action: UpsertAction;
   existing?: ExistingService;
+  // Người tạo (email) of the row; undefined = the caller.
+  createdBy?: number;
   plain: Record<string, unknown>;
 }
 
@@ -209,7 +212,8 @@ export function buildServiceDraft(
   } else {
     plain.sftp_spec = specOf(SFTP_SPEC_KEYS, v);
   }
-  return { row: r.row, code, action, existing, plain };
+  const createdBy = lookupUser(SERVICES_SHEET, r, 'created_by', refs.users, issues);
+  return { row: r.row, code, action, existing, createdBy, plain };
 }
 
 // Base-URL cell is a url: folded like stored urls, then it must be an active domain.
@@ -326,7 +330,7 @@ export class DataServiceImportService {
             ? await this.writeService.update(draft.existing.id, dto as unknown as UpdateDataServiceDto, caller, {
                 keepSourceTables: true,
               })
-            : await this.writeService.create(dto, caller, draft.code);
+            : await this.writeService.create(dto, caller, draft.code, draft.createdBy);
           return { id: res.id, code: res.service_code };
         });
       }

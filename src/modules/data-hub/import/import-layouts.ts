@@ -56,6 +56,15 @@ export const CONSUMER_IMPORT_LAYOUT: ImportLayout = {
   resultFilePrefix: 'ket-qua-import-app-thu-huong',
 };
 
+// Creator recorded on a new row (data services and logical terms); an update row ignores it.
+const CREATED_BY = col(
+  'created_by',
+  'Người tạo (email)',
+  'o',
+  30,
+  'Email người dùng, ghi nhận là người tạo khi tạo mới. Để trống = người import. Dòng cập nhật bỏ qua cột này.',
+);
+
 export const LOGICAL_TERM_IMPORT_MAX_ROWS = 1000;
 
 export const LOGICAL_TERM_COLUMNS: ImportColumn[] = [
@@ -69,6 +78,7 @@ export const LOGICAL_TERM_COLUMNS: ImportColumn[] = [
   ),
   col('short_description', 'Mô tả', 'r', 50, 'Tối đa 400 ký tự.'),
   col('example_value', 'Ví dụ', 'o', 30, 'Tối đa 1000 ký tự.'),
+  CREATED_BY,
 ];
 
 export const LOGICAL_TERM_IMPORT_LAYOUT: ImportLayout = {
@@ -147,6 +157,7 @@ const SERVICE_TAIL: ImportColumn[] = [
     'Mã đơn vị (phòng) sở hữu dịch vụ, đã có trong hệ thống (gõ tay). Người import phải là thành viên đơn vị này.',
   ),
   col('service_owners', 'SO Dịch vụ', 'r', 34, '1-50 email người dùng, ngăn cách bằng dấu ;'),
+  CREATED_BY,
 ];
 
 export const API_COLUMNS: ImportColumn[] = [

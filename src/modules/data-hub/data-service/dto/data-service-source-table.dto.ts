@@ -15,7 +15,9 @@ import {
 } from 'class-validator';
 import { trimString } from './data-service-dto-transforms';
 
-// One physical term of the service. `id` = an existing term of this service (edit / move), absent = new term.
+// One physical term of the service. `id` = an existing term: one the service already has (edit / move), or an
+// active term of the group's table that other services use (shared: an edit shows on all of them). Absent = a new
+// term, whose code must not exist in the table yet.
 export class DataServiceTermInputDto {
   @ApiProperty({ required: false })
   @IsOptional()

@@ -4,6 +4,7 @@ import { makeSqlMock } from './dictionary-test-helpers';
 
 const group = { id: 5, name: 'dw.t', description: null, term_count: 2 };
 const access = { sourceTableDepartmentIds: jest.fn().mockResolvedValue([2, 4]) };
+const svc = { id: 3, service_code: 'API-1', service_type: 'API', status: 'active', name: 'Svc' };
 const termRow = {
   id: 1,
   code: 'cust_id',
@@ -11,13 +12,12 @@ const termRow = {
   example_value: null,
   logical_id: null,
   logical_code: null,
-  ds_id: 3,
-  service_code: 'API-1',
-  service_name: 'Svc',
+  status: 'active',
+  data_services: [svc],
 };
 
 describe('SourceTableQueryService (dictionary)', () => {
-  it('pages tables holding terms of live services, newest first, with their departments, divisions and nested terms', async () => {
+  it('pages tables holding live terms, newest first, with their departments, divisions and nested terms', async () => {
     const { dataSource, calls } = makeSqlMock([
       [/COUNT\(\*\)::int AS total/, () => [{ total: 1 }]],
       [/SELECT st.id, st.name, st.description, tc.term_count/, () => [group]],
@@ -42,7 +42,8 @@ describe('SourceTableQueryService (dictionary)', () => {
               technical_description: 'd',
               example_value: null,
               logical_term: null,
-              data_service: { id: 3, service_code: 'API-1', name: 'Svc' },
+              status: 'active',
+              data_services: [svc],
             },
           ],
         },
@@ -50,7 +51,9 @@ describe('SourceTableQueryService (dictionary)', () => {
       meta: { total: 1, page: 1, limit: 10 },
     });
     expect(calls[1].sql).toContain('ORDER BY st.created_at DESC, st.id DESC');
-    expect(calls[1].sql).toContain('os.id = p.data_service_id');
+    // the dictionary lists every live term (active and inactive), each with the services using it
+    expect(calls[1].sql).not.toContain('data_service_id');
+    expect(calls.find((c) => /p.source_table_id = ANY\(\$1::int\[\]\)/.test(c.sql))?.sql).toContain('json_agg');
     // one batched query for the terms of the whole page
     expect(calls[3].params).toEqual([[5]]);
   });
@@ -67,7 +70,8 @@ describe('SourceTableQueryService (dictionary)', () => {
       technical_description: 'd',
       example_value: null,
       logical_term: null,
-      data_service: { id: 3, service_code: 'API-1', name: 'Svc' },
+      status: 'active',
+      data_services: [svc],
     });
     const missing = makeSqlMock([]);
     await expect(new SourceTableQueryService(missing.dataSource as never, access as never).terms(5)).rejects.toThrow(
@@ -90,7 +94,7 @@ describe('SourceTableQueryService (dictionary)', () => {
     expect(access.sourceTableDepartmentIds).toHaveBeenCalledWith(caller);
     expect(calls[0].params).toEqual([[2, 4], null, '%dw%']);
     expect(calls[0].sql).toContain('st.department_id = ANY($1::int[])');
-    expect(calls[0].sql).toContain('sp.data_service_id = $2::int');
+    expect(calls[0].sql).toContain('ss.id = $2::int');
     expect(calls[0].sql).toContain('st.name ILIKE $3');
     expect(res.data).toEqual([
       {
@@ -104,14 +108,15 @@ describe('SourceTableQueryService (dictionary)', () => {
             technical_description: 'd',
             example_value: null,
             logical_term: null,
-            data_service: { id: 3, service_code: 'API-1', name: 'Svc' },
+            status: 'active',
+            data_services: [svc],
           },
         ],
       },
     ]);
-    // Same rule as term_count: only terms of active services with a live active version.
-    const termsSql = calls.find((c) => /WHERE p.source_table_id = ANY/.test(c.sql))?.sql ?? '';
-    expect(termsSql).toContain('os.active_version_id');
+    // Same rule as term_count: only active terms can be picked, whichever services use them.
+    const termsSql = calls.find((c) => /WHERE p.source_table_id = ANY\(\$1::int\[\]\)/.test(c.sql))?.sql ?? '';
+    expect(termsSql).toContain("p.status = 'active'");
   });
 
   it('filters tables by department (creating or active-version) and division of active versions', async () => {
@@ -126,8 +131,8 @@ describe('SourceTableQueryService (dictionary)', () => {
     const [count, page] = calls;
     expect(count.params).toEqual(['%dw%', [1, 2], [9]]);
     expect(count.sql).toContain('st.department_id = ANY($2::int[])');
-    expect(count.sql).toContain('fv.department_id = ANY($2::int[])');
-    expect(count.sql).toContain('fv.division_id = ANY($3::int[])');
+    expect(count.sql).toContain('uv.department_id = ANY($2::int[])');
+    expect(count.sql).toContain('uv.division_id = ANY($3::int[])');
     expect(page.params).toEqual(['%dw%', [1, 2], [9], 10, 0]);
     expect(page.sql).toContain('LIMIT $4 OFFSET $5');
   });
@@ -152,7 +157,8 @@ describe('DataHubConsumerTermsQueryService', () => {
             technical_description: 'd',
             example_value: null,
             logical_term: null,
-            data_service: { id: 3, service_code: 'API-1', name: 'Svc' },
+            status: 'active',
+            data_services: [svc],
           },
         ],
       },
