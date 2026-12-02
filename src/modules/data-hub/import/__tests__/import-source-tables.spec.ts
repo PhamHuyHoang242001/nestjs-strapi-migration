@@ -89,38 +89,13 @@ function harness(opts: { canUpdate?: boolean; tables?: ExistingSourceTable[]; se
     writableDepartmentIds: jest.fn(() => Promise.resolve(null)),
     hasCode: jest.fn(() => Promise.resolve(opts.canUpdate ?? true)),
   };
-  const snapshots = {
-    // A service created by an import with no consumers.
-    loadVersion: jest.fn(() =>
-      Promise.resolve({
-        source: {
-          name: 'svc',
-          short_description: 'd',
-          purpose: null,
-          usage_guide_html: '',
-          request_unit_id: 1,
-          division_id: 1,
-          department_id: 2,
-          consumer_ids: [],
-          requester_user_ids: [9],
-          it_support: { email: 'it@x.vn', phone: null, link: null },
-          service_owner_user_ids: [9],
-          api_spec: { method: 'GET' },
-          sftp_spec: null,
-        },
-      }),
+  // The terms go onto the active version (v1 of a service created by the import): no new version.
+  const writeService = {
+    attachSourceTables: jest.fn(() =>
+      Promise.resolve({ id: 7, service_code: 'API_EDA_C360_7', version_id: 70, version_no: 1 }),
     ),
   };
-  const writeService = {
-    update: jest.fn(() => Promise.resolve({ id: 7, service_code: 'API_EDA_C360_7', version_id: 71, version_no: 2 })),
-  };
-  const service = new SourceTableImportService(
-    { manager: {} } as never,
-    lookup as never,
-    access as never,
-    snapshots as never,
-    writeService as never,
-  );
+  const service = new SourceTableImportService(lookup as never, access as never, writeService as never);
   return { service, writeService };
 }
 
@@ -131,8 +106,10 @@ async function edit(file: Buffer, change: (sheet: ExcelJS.Worksheet) => void) {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-type Body = { consumer_ids: number[]; changelog_note: string; source_tables: Array<Record<string, any>> };
-const bodyOf = (h: ReturnType<typeof harness>): Body => (h.writeService.update.mock.calls[0] as unknown[])[1] as Body;
+type Body = { source_tables: Array<Record<string, any>> };
+const bodyOf = (h: ReturnType<typeof harness>): Body => ({
+  source_tables: (h.writeService.attachSourceTables.mock.calls[0] as unknown[])[1] as Body['source_tables'],
+});
 
 describe('SourceTableImportService', () => {
   it('template has exactly one data sheet', async () => {
@@ -147,18 +124,16 @@ describe('SourceTableImportService', () => {
     expect(res.issues).toEqual([]);
     expect(res.summary.rows).toEqual({ total: 3, valid: 3, updated: 0, failed: 0 });
     expect(res.summary.services).toEqual({ total: 1, valid: 1, updated: 0, failed: 0 });
-    expect(h.writeService.update).not.toHaveBeenCalled();
+    expect(h.writeService.attachSourceTables).not.toHaveBeenCalled();
   });
 
-  it('writes one new version keeping the existing table and the service consumers (none), adding the new table', async () => {
+  it('puts the terms on the active version (no new version), keeping the existing table and adding the new one', async () => {
     const h = harness();
     const res = await h.service.import(await exampleFile(), false, CALLER);
     expect(res.summary.services.updated).toBe(1);
-    expect(res.source_tables[0]).toMatchObject({ status: 'updated', id: 7, version_no: 2 });
-    expect(h.writeService.update).toHaveBeenCalledTimes(1);
+    expect(res.source_tables[0]).toMatchObject({ status: 'updated', id: 7, version_no: 1 });
+    expect(h.writeService.attachSourceTables).toHaveBeenCalledTimes(1);
     const body = bodyOf(h);
-    expect(body.changelog_note).toBe('Import bảng nguồn & thuật ngữ nghiệp vụ');
-    expect(body.consumer_ids).toEqual([]);
     expect(body.source_tables).toHaveLength(2);
     expect(body.source_tables[0]).toMatchObject({ id: 500, name: 'OWN_TABLE', terms: [{ id: 900, code: 'OLD_COL' }] });
     expect(body.source_tables[1].id).toBeUndefined();
@@ -191,7 +166,7 @@ describe('SourceTableImportService', () => {
     const at = (cell: string) => res.issues.filter((i) => `${i.column}${i.row}` === cell).map((i) => i.code);
     expect(at(`${letterOfKey(LAYOUT, 'logical_code')}2`)).toEqual(['LOGICAL_TERM_NOT_FOUND']);
     expect(at(`${letterOfKey(LAYOUT, 'code')}4`)).toEqual(['PHYSICAL_CODE_DUPLICATE']);
-    expect(h.writeService.update).not.toHaveBeenCalled();
+    expect(h.writeService.attachSourceTables).not.toHaveBeenCalled();
     expect(res.source_tables.map((e) => e.status)).toEqual(['failed', 'skipped', 'failed']);
   });
 
@@ -239,12 +214,12 @@ describe('SourceTableImportService', () => {
     });
     const res = await h.service.import(file, false, CALLER);
     expect(res.issues.map((i) => i.code)).toEqual(['PHYSICAL_TERM_INACTIVE']);
-    expect(h.writeService.update).not.toHaveBeenCalled();
+    expect(h.writeService.attachSourceTables).not.toHaveBeenCalled();
   });
 
   it('a failing update marks the service rows and does not throw', async () => {
     const h = harness();
-    h.writeService.update.mockImplementationOnce(() =>
+    h.writeService.attachSourceTables.mockImplementationOnce(() =>
       Promise.reject(new ConflictException('SOURCE_TABLE_NAME_EXISTS')),
     );
     const res = await h.service.import(await exampleFile(), false, CALLER);

@@ -5,7 +5,7 @@ import { DataHubAccessService, DataHubCaller } from '../common/data-hub-access.s
 import { isUniqueViolation } from '../common/data-hub-pg-error.util';
 import { liveSql } from '../common/data-hub-query.util';
 import { LogicalTermHistoryService } from '../dictionary/logical-term-history.service';
-import { CreateDataServiceDto, UpdateDataServiceDto } from './dto';
+import { CreateDataServiceDto, DataServiceSourceTableInputDto, UpdateDataServiceDto } from './dto';
 import { buildServiceCode, reserveServiceId } from './data-service-code.util';
 import { diffSnapshots, singleFieldChange } from './data-service-diff.util';
 import { DataServiceSnapshotService } from './data-service-snapshot.service';
@@ -13,6 +13,7 @@ import { buildSnapshot, ResolvedRefs } from './data-service-snapshot.util';
 import { syncSourceTables } from './data-service-source-tables.util';
 import { VersionSource } from './data-service-spec.types';
 import { insertApprovedVersion, insertServiceHistory } from './data-service-version-writer.util';
+import { rewriteVersionTerms } from './data-service-version-terms-in-place.util';
 
 export interface DataServiceWriteResult {
   id: number;
@@ -182,6 +183,48 @@ export class DataHubDataServiceWriteService {
           userId,
         });
         return { id, service_code: pkg.service_code, version_id: versionId, version_no: versionNo };
+      });
+    } catch (err) {
+      rethrowConflict(err, 'VERSION_CONFLICT: concurrent edit, please retry');
+    }
+  }
+
+  // Source-table import: the given tables and terms go onto the service's ACTIVE version (no new version, no new
+  // history entry); the latest CREATE / UPDATE history entry of that version is patched to show its terms. Same
+  // department rule and term sync as an edit.
+  async attachSourceTables(
+    id: number,
+    sourceTables: DataServiceSourceTableInputDto[],
+    caller: DataHubCaller,
+  ): Promise<DataServiceWriteResult> {
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const pkg = await this.lockService(manager, id);
+        await this.access.assertDepartmentWrite(caller, [pkg.department_id], manager);
+        const previous = await this.snapshots.loadVersion(manager, pkg.active_version_id);
+        const before = await this.snapshots.resolveTerms(manager, previous.source.physical_term_ids);
+        const { termIds, affectedLogicalIds } = await syncSourceTables(manager, {
+          dataServiceId: id,
+          departmentId: previous.source.department_id,
+          scopeDepartmentIds: await this.access.sourceTableDepartmentIds(caller, manager),
+          userId: caller.id,
+          groups: sourceTables,
+        });
+        const after = await this.snapshots.resolveTerms(manager, termIds);
+        if (!(await rewriteVersionTerms(manager, pkg.active_version_id, termIds, before, after))) {
+          throw new BadRequestException('NO_CHANGES: nothing to update');
+        }
+        await this.logicalHistory.recordVersions(manager, affectedLogicalIds, caller.id);
+        await manager.query('UPDATE data_hub_data_services SET updated_by = $1, updated_at = NOW() WHERE id = $2', [
+          caller.id,
+          id,
+        ]);
+        return {
+          id,
+          service_code: pkg.service_code,
+          version_id: pkg.active_version_id,
+          version_no: previous.version_no,
+        };
       });
     } catch (err) {
       rethrowConflict(err, 'VERSION_CONFLICT: concurrent edit, please retry');

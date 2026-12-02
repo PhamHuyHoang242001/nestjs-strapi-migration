@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
 import { DataHubAccessService, DataHubCaller } from '../common/data-hub-access.service';
 import { DH_PERMISSIONS } from '../common/data-hub-permission-codes';
 import { DataHubDataServiceWriteService } from '../data-service/data-hub-data-service-write.service';
-import { DataServiceSnapshotService } from '../data-service/data-service-snapshot.service';
 import { DetailSourceTable } from '../data-service/data-service-source-tables-detail.util';
-import { DataServiceSourceTableInputDto, UpdateDataServiceDto } from '../data-service/dto';
+import { DataServiceSourceTableInputDto } from '../data-service/dto';
 import { checkRequired, errorText, ImportRunGuard, lower, uniqueLower } from './import-helpers.util';
 import {
   MAX_TABLES_PER_SERVICE,
@@ -243,8 +241,6 @@ async function validateGroup(ctx: PlanContext, group: ServiceGroup): Promise<voi
   }
 }
 
-export const SOURCE_TABLE_IMPORT_NOTE = 'Import bảng nguồn & thuật ngữ nghiệp vụ';
-
 // Term input that keeps an existing term exactly as stored (id, fields and mapping).
 export const keepTerm = (x: StoredTerm) => ({
   id: x.id,
@@ -266,39 +262,6 @@ export const keepTable = (t: DetailSourceTable): DataServiceSourceTableInputDto 
     description: t.description,
     terms: t.terms.map(keepTerm),
   }) as DataServiceSourceTableInputDto;
-
-// The full PUT /data-services/:id body that re-saves the active version of a service as stored, with the given
-// source tables. The regular update path replaces the whole state (terms left out are deleted), so the body is
-// rebuilt from what is stored (it was validated when saved); sending it through the normal update keeps the diff,
-// history, permission and version logic in one place. Consumers are carried over as stored, so a service with
-// none (allowed by the imports) stays updatable here; the UI PUT body keeps its 1..20 rule.
-export async function buildUpdateBody(
-  dataSource: DataSource,
-  snapshots: DataServiceSnapshotService,
-  versionId: number,
-  sourceTables: DataServiceSourceTableInputDto[],
-): Promise<UpdateDataServiceDto> {
-  const { source } = await snapshots.loadVersion(dataSource.manager, versionId);
-  const body = {
-    name: source.name,
-    short_description: source.short_description,
-    purpose: source.purpose ?? undefined,
-    service_ops: source.service_ops ?? undefined,
-    usage_guide_html: source.usage_guide_html,
-    request_unit_id: source.request_unit_id,
-    division_id: source.division_id,
-    department_id: source.department_id,
-    consumer_ids: source.consumer_ids,
-    requester_user_ids: source.requester_user_ids,
-    it_support: source.it_support ?? undefined,
-    service_owner_user_ids: source.service_owner_user_ids,
-    api_spec: source.api_spec ?? undefined,
-    sftp_spec: source.sftp_spec ?? undefined,
-    changelog_note: SOURCE_TABLE_IMPORT_NOTE,
-    source_tables: sourceTables,
-  };
-  return body as unknown as UpdateDataServiceDto;
-}
 
 interface Entry {
   sheet: string;
@@ -322,18 +285,16 @@ export interface SourceTableImportResult {
   result_file: { file_name: string; content_base64: string };
 }
 
-// Adds source tables and physical terms to existing services: each service gets ONE new version through the
-// regular update (same validation, permission, diff and history as PUT /data-services/:id), keeping everything it
-// already has. A service is written only when all its rows are valid.
+// Adds source tables and physical terms to existing services, on their ACTIVE version: no new version and no new
+// history entry (the latest one of that version is patched), with the same department rule and term sync as an
+// edit. A service is written only when all its rows are valid.
 @Injectable()
 export class SourceTableImportService {
   private readonly runGuard = new ImportRunGuard();
 
   constructor(
-    private readonly dataSource: DataSource,
     private readonly lookup: SourceTableImportLookupService,
     private readonly access: DataHubAccessService,
-    private readonly snapshots: DataServiceSnapshotService,
     private readonly writeService: DataHubDataServiceWriteService,
   ) {}
 
@@ -370,16 +331,7 @@ export class SourceTableImportService {
       let versionNo: number | undefined;
       if (clean && !dryRun && group.service) {
         try {
-          const res = await this.writeService.update(
-            group.service.id,
-            await buildUpdateBody(
-              this.dataSource,
-              this.snapshots,
-              group.service.activeVersionId,
-              this.mergedTables(group),
-            ),
-            caller,
-          );
+          const res = await this.writeService.attachSourceTables(group.service.id, this.mergedTables(group), caller);
           status = 'updated';
           versionNo = res.version_no;
         } catch (err) {
@@ -395,7 +347,7 @@ export class SourceTableImportService {
           note: skipped
             ? 'Dịch vụ không được cập nhật vì có dòng lỗi'
             : versionNo
-              ? `Dịch vụ ${group.service?.code} lên phiên bản v${versionNo}`
+              ? `Đã gắn vào dịch vụ ${group.service?.code} (phiên bản v${versionNo})`
               : undefined,
         });
         entries.push({
