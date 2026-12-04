@@ -176,7 +176,7 @@ describe('SourceTableImportService', () => {
     expect(res.source_tables.map((e) => e.status)).toEqual(['failed', 'skipped', 'failed']);
   });
 
-  it('rejects a code already in the own table, an unknown service and a missing permission', async () => {
+  it('a code already on the service is skipped (warning, not an error); unknown service and missing permission fail', async () => {
     const h = harness({ tables: [systemTable('C360_X', 600)] });
     const file = await edit(await exampleFile(), (s) => {
       s.getCell(2, colOf(LAYOUT, 'table_name')).value = 'C360_X';
@@ -188,11 +188,49 @@ describe('SourceTableImportService', () => {
     const at = (cell: string) => res.issues.filter((i) => `${i.column}${i.row}` === cell).map((i) => i.code);
     // a table of the system the service does not use yet takes the row (no name conflict)
     expect(at(`${letterOfKey(LAYOUT, 'table_name')}2`)).toEqual([]);
-    expect(at(`${letterOfKey(LAYOUT, 'code')}3`)).toEqual(['PHYSICAL_CODE_EXISTS']);
+    expect(at(`${letterOfKey(LAYOUT, 'code')}3`)).toEqual(['PHYSICAL_TERM_ALREADY_LINKED']);
+    expect(res.issues.find((i) => i.code === 'PHYSICAL_TERM_ALREADY_LINKED')?.warning).toBe(true);
     expect(at(`${letterOfKey(LAYOUT, 'service_code')}4`)).toEqual(['SERVICE_NOT_FOUND']);
 
     const denied = await harness({ canUpdate: false }).service.import(await exampleFile(), true, CALLER);
     expect(denied.issues.map((i) => i.code)).toEqual(['PERMISSION_DENIED', 'PERMISSION_DENIED', 'PERMISSION_DENIED']);
+  });
+
+  it('table A with code X shared by two services, file lists X for both: no error; the one that has it is unchanged', async () => {
+    const other: SourceTableService = {
+      ...existingService(),
+      id: 8,
+      code: 'API_EDA_C360_8',
+      activeVersionId: 80,
+      tables: [],
+    };
+    // OLD_COL of OWN_TABLE is already on service 7; service 8 does not use the table yet
+    const h = harness({
+      services: [existingService(), other],
+      tables: [systemTable('OWN_TABLE', 500, [{ id: 900, code: 'OLD_COL' }])],
+    });
+    const file = await edit(await exampleFile(), (s) => {
+      for (const r of [2, 3]) {
+        s.getCell(r, colOf(LAYOUT, 'table_name')).value = 'OWN_TABLE';
+        s.getCell(r, colOf(LAYOUT, 'code')).value = 'OLD_COL';
+      }
+      s.getCell(3, colOf(LAYOUT, 'service_code')).value = 'API_EDA_C360_8';
+      s.getRow(4).values = [];
+    });
+    const res = await h.service.import(file, false, CALLER);
+    expect(errorsOf(res)).toEqual([]);
+    expect(warningsOf(res)).toEqual(
+      expect.arrayContaining([`PHYSICAL_TERM_ALREADY_LINKED@${col('code')}2`, `PHYSICAL_TERM_REUSED@${col('code')}3`]),
+    );
+    // service 7 already has OLD_COL: nothing written for it; service 8 links the same term
+    const calls = h.writeService.attachSourceTables.mock.calls as unknown as Array<
+      [number, Array<Record<string, any>>]
+    >;
+    expect(calls.map((c) => c[0])).toEqual([8]);
+    expect((calls[0][1][0].terms as Array<Record<string, unknown>>).map((t) => [t.id, t.code])).toEqual([
+      [900, 'OLD_COL'],
+    ]);
+    expect(res.source_tables.map((e) => e.status)).toEqual(['valid', 'updated']);
   });
 
   it('uses a table of another service: a code already there picks that term as stored, a new code creates one', async () => {

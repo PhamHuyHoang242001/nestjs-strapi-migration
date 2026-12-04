@@ -37,6 +37,8 @@ export interface TableGroup {
   terms: Array<Record<string, unknown>>;
   termRows: number[];
   picked: StoredTerm[];
+  // Codes of the file already on the service in this table (nothing to add for them).
+  linked: string[];
   firstRow: number;
 }
 
@@ -160,6 +162,7 @@ export async function planGroups(ctx: PlanContext): Promise<Map<string, ServiceG
         terms: [],
         termRows: [],
         picked: [],
+        linked: [],
         firstRow: r.row,
       };
       group.tables.set(nameKey, table);
@@ -193,17 +196,37 @@ export async function planGroups(ctx: PlanContext): Promise<Map<string, ServiceG
       logical_code: blank(v.logical_code),
     };
     const codeKey = lower(v.code);
-    const taken = table.own?.terms.some((t) => lower(t.code) === codeKey);
+    const onService = table.own?.terms.find((t) => lower(t.code) === codeKey);
     const stored = existing?.terms.get(codeKey);
-    if (v.code && taken) {
-      err(ctx, r, 'code', 'PHYSICAL_CODE_EXISTS', `Mã "${v.code}" đã có trong bảng ${table.name} của dịch vụ`);
-    } else if (
+    if (
       v.code &&
-      [...table.terms.map((t) => t.code as string), ...table.picked.map((t) => t.code)].some(
+      [...table.terms.map((t) => t.code as string), ...table.picked.map((t) => t.code), ...table.linked].some(
         (c) => lower(c) === codeKey,
       )
     ) {
       err(ctx, r, 'code', 'PHYSICAL_CODE_DUPLICATE', `Mã "${v.code}" bị lặp trong bảng ${table.name}`);
+    } else if (v.code && onService) {
+      // Already on this service (e.g. the file is imported again, or lists every service sharing the table): the
+      // row adds nothing; the stored term is kept.
+      table.linked.push(onService.code);
+      err(
+        ctx,
+        r,
+        'code',
+        'PHYSICAL_TERM_ALREADY_LINKED',
+        `Mã "${onService.code}" đã gắn với dịch vụ trong bảng ${table.name}: bỏ qua dòng này`,
+        true,
+      );
+      for (const k of differentCells(cells, storedCells(onService))) {
+        err(
+          ctx,
+          r,
+          k,
+          'PHYSICAL_TERM_FIELD_IGNORED',
+          `Khác ${TERM_CELL_LABEL[k]} đã lưu của mã "${onService.code}": giữ giá trị đã lưu`,
+          true,
+        );
+      }
     } else if (v.code && stored && stored.status !== 'active') {
       err(
         ctx,
@@ -402,7 +425,8 @@ export class SourceTableImportService {
       const clean = !group.rows.some((r) => issues.hasError(TERMS_SHEET, r.row));
       let status = clean ? 'valid' : 'failed';
       let versionNo: number | undefined;
-      if (clean && !dryRun && group.service) {
+      const nothingToAdd = [...group.tables.values()].every((t) => t.terms.length === 0 && t.picked.length === 0);
+      if (clean && !dryRun && group.service && !nothingToAdd) {
         try {
           // Tables as they are now: an earlier service of the file may have created a table or terms in it.
           const current = await this.lookup.tables([...group.tables.values()].map((t) => lower(t.name)));
@@ -427,7 +451,9 @@ export class SourceTableImportService {
             ? 'Dịch vụ không được cập nhật vì có dòng lỗi'
             : versionNo
               ? `Đã gắn vào dịch vụ ${group.service?.code} (phiên bản v${versionNo})`
-              : undefined,
+              : clean && nothingToAdd
+                ? `Không có thay đổi: các mã đã gắn với dịch vụ ${group.service?.code}`
+                : undefined,
         });
         entries.push({
           sheet: TERMS_SHEET,
