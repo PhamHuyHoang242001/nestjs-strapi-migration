@@ -96,7 +96,7 @@ function harness(opts: { canUpdate?: boolean; tables?: ExistingSourceTable[]; se
     ),
   };
   const service = new SourceTableImportService(lookup as never, access as never, writeService as never);
-  return { service, writeService };
+  return { service, writeService, lookup };
 }
 
 async function edit(file: Buffer, change: (sheet: ExcelJS.Worksheet) => void) {
@@ -205,6 +205,35 @@ describe('SourceTableImportService', () => {
       [undefined, 'DOB', expect.any(String)],
       [undefined, 'FULL_NAME', expect.any(String)],
     ]);
+  });
+
+  it('one NEW table on two services of the file: the first creates it, the second uses it and shares its codes', async () => {
+    const other: SourceTableService = { ...existingService(), id: 8, code: 'API_EDA_C360_8', activeVersionId: 80 };
+    const h = harness({ services: [existingService(), other] });
+    // Check time: the table does not exist; when the second service is written, the first one has created it.
+    h.lookup.tables
+      .mockImplementationOnce(() => Promise.resolve(new Map()))
+      .mockImplementationOnce(() => Promise.resolve(new Map()))
+      .mockImplementationOnce(() =>
+        Promise.resolve(new Map([['c360_new', systemTable('C360_NEW', 700, [{ id: 970, code: 'CIF_NO' }])]])),
+      );
+    const file = await edit(await exampleFile(), (s) => {
+      for (const r of [2, 3, 4]) s.getCell(r, colOf(LAYOUT, 'table_name')).value = 'C360_NEW';
+      s.getCell(4, colOf(LAYOUT, 'service_code')).value = 'API_EDA_C360_8';
+      s.getCell(4, colOf(LAYOUT, 'code')).value = 'cif_no';
+    });
+    const res = await h.service.import(file, false, CALLER);
+    expect(res.issues).toEqual([]);
+    expect(res.summary.services).toMatchObject({ total: 2, updated: 2 });
+    const calls = h.writeService.attachSourceTables.mock.calls as unknown as Array<[number, Array<Record<string, any>>]>;
+    const first = calls.find((c) => c[0] === 7)?.[1] ?? [];
+    const second = calls.find((c) => c[0] === 8)?.[1] ?? [];
+    // first service: a new table (no id) with its codes
+    expect(first[1]).toMatchObject({ name: 'C360_NEW' });
+    expect(first[1].id).toBeUndefined();
+    // second service: the table just created, and CIF_NO picked as stored (shared, not created again)
+    expect(second[1]).toMatchObject({ id: 700, name: 'C360_NEW' });
+    expect((second[1].terms as Array<Record<string, unknown>>).map((t) => [t.id, t.code])).toEqual([[970, 'CIF_NO']]);
   });
 
   it('rejects a code whose term in the table is inactive', async () => {

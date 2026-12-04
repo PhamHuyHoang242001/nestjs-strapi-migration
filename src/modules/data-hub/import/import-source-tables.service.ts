@@ -66,17 +66,11 @@ const TERM_COLUMN: Record<string, string> = { logical_term_id: 'logical_code' };
 
 // Groups the rows by service then by table and checks everything that needs no write: the service and its
 // department, table names, codes, logical terms, and the size caps. A table name that exists in the system (the
-// service's own or another one) takes the rows; any other name creates a table. Inside a table, a code that is
-// already there picks that term (it must be active) instead of creating one: codes are unique per table.
+// service's own or another one) takes the rows; any other name creates a table, and when several services of the
+// file use that new name, the first one written creates it and the next ones use it (tables are shared). Inside a
+// table, a code that is already there picks that term (it must be active) instead of creating one: codes are unique
+// per table.
 export async function planGroups(ctx: PlanContext): Promise<Map<string, ServiceGroup>> {
-  // Services using each table name in the file, to catch one new name on two services.
-  const servicesOfName = new Map<string, Set<string>>();
-  for (const r of ctx.rows) {
-    const set = servicesOfName.get(lower(r.values.table_name)) ?? new Set<string>();
-    set.add(lower(r.values.service_code));
-    servicesOfName.set(lower(r.values.table_name), set);
-  }
-
   const groups = new Map<string, ServiceGroup>();
   for (const r of ctx.rows) {
     const v = r.values;
@@ -101,9 +95,6 @@ export async function planGroups(ctx: PlanContext): Promise<Map<string, ServiceG
     const nameKey = lower(v.table_name);
     const own = service?.tables.find((t) => lower(t.name) === nameKey);
     const existing = ctx.tables.get(nameKey);
-    if (v.table_name && service && !own && !existing && (servicesOfName.get(nameKey)?.size ?? 0) > 1) {
-      err(ctx, r, 'table_name', 'SOURCE_TABLE_NAME_DUPLICATE', 'Tên bảng mới được dùng cho nhiều dịch vụ trong file');
-    }
 
     let isRequired: boolean | string = false;
     if (v.is_required !== '') {
@@ -331,7 +322,14 @@ export class SourceTableImportService {
       let versionNo: number | undefined;
       if (clean && !dryRun && group.service) {
         try {
-          const res = await this.writeService.attachSourceTables(group.service.id, this.mergedTables(group), caller);
+          const created = await this.lookup.tables(
+            [...group.tables.values()].filter((t) => !t.own && !t.existing).map((t) => lower(t.name)),
+          );
+          const res = await this.writeService.attachSourceTables(
+            group.service.id,
+            this.mergedTables(group, created),
+            caller,
+          );
           status = 'updated';
           versionNo = res.version_no;
         } catch (err) {
@@ -387,8 +385,12 @@ export class SourceTableImportService {
   }
 
   // The service's tables as stored (picked then new terms appended last in their table), followed by the tables it
-  // does not have yet: tables of the system (kept as stored) and new ones.
-  private mergedTables(group: ServiceGroup): DataServiceSourceTableInputDto[] {
+  // does not have yet: tables of the system (kept as stored) and new ones. `created` = new tables of the file that an
+  // earlier service already created: they are used as stored, and a code already in them picks that term.
+  private mergedTables(
+    group: ServiceGroup,
+    created: Map<string, ExistingSourceTable> = new Map(),
+  ): DataServiceSourceTableInputDto[] {
     const service = group.service;
     const added = (t: TableGroup) => [
       ...t.picked.map(keepTerm),
@@ -401,11 +403,15 @@ export class SourceTableImportService {
     });
     const fresh = [...group.tables.values()]
       .filter((t) => !t.own)
-      .map((t) =>
-        t.existing
-          ? { id: t.existing.id, name: t.existing.name, description: t.existing.description, terms: added(t) }
-          : { name: t.name, description: t.description || undefined, terms: added(t) },
-      );
+      .map((t) => {
+        const table = t.existing ?? created.get(lower(t.name));
+        if (!table) return { name: t.name, description: t.description || undefined, terms: added(t) };
+        const terms = added(t).map((x) => {
+          const stored = t.existing ? undefined : table.terms.get(lower(x.code));
+          return stored ? keepTerm(stored) : x;
+        });
+        return { id: table.id, name: table.name, description: table.description, terms };
+      });
     return [...kept, ...fresh] as unknown as DataServiceSourceTableInputDto[];
   }
 }
