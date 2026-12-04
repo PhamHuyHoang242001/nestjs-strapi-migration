@@ -107,6 +107,10 @@ async function edit(file: Buffer, change: (sheet: ExcelJS.Worksheet) => void) {
 }
 
 type Body = { source_tables: Array<Record<string, any>> };
+type Res = { issues: Array<{ code: string; column?: string; row: number; warning?: boolean }> };
+const errorsOf = (res: Res) => res.issues.filter((i) => !i.warning).map((i) => i.code);
+const warningsOf = (res: Res) => res.issues.filter((i) => i.warning).map((i) => `${i.code}@${i.column}${i.row}`);
+const col = (key: string) => letterOfKey(LAYOUT, key);
 const bodyOf = (h: ReturnType<typeof harness>): Body => ({
   source_tables: (h.writeService.attachSourceTables.mock.calls[0] as unknown[])[1] as Body['source_tables'],
 });
@@ -150,7 +154,9 @@ describe('SourceTableImportService', () => {
       for (const r of [2, 3, 4]) s.getCell(`B${r}`).value = 'own_table';
     });
     const res = await h.service.import(file, false, CALLER);
-    expect(res.issues).toEqual([]);
+    expect(errorsOf(res)).toEqual([]);
+    // the table already exists: its stored description is kept, the file's one is flagged
+    expect(warningsOf(res)).toEqual([`TABLE_DESCRIPTION_IGNORED@${col('table_description')}2`]);
     const body = bodyOf(h);
     expect(body.source_tables).toHaveLength(1);
     expect(body.source_tables[0].terms.map((t: any) => t.code)).toEqual(['OLD_COL', 'CIF_NO', 'DOB', 'FULL_NAME']);
@@ -196,7 +202,16 @@ describe('SourceTableImportService', () => {
     });
     const res = await h.service.import(file, false, CALLER);
     // the reuse is reported as a warning on the code cell; the service is still written
-    expect(res.issues.map((i) => [i.code, i.warning])).toEqual([['PHYSICAL_TERM_REUSED', true]]);
+    expect(errorsOf(res)).toEqual([]);
+    const reused = warningsOf(res).filter((w) => w.endsWith('2'));
+    expect(reused).toEqual(
+      expect.arrayContaining([
+        `TABLE_DESCRIPTION_IGNORED@${col('table_description')}2`,
+        `PHYSICAL_TERM_REUSED@${col('code')}2`,
+        `PHYSICAL_TERM_FIELD_IGNORED@${col('technical_description')}2`,
+      ]),
+    );
+    // the stored term is kept as is (the file's columns are not applied)
     const body = bodyOf(h);
     expect(body.source_tables[1]).toMatchObject({ id: 600, name: 'C360_X', description: 'sys' });
     const terms = body.source_tables[1].terms as Array<Record<string, unknown>>;
@@ -212,8 +227,8 @@ describe('SourceTableImportService', () => {
     const h = harness({ services: [existingService(), other] });
     // Check time: the table does not exist; when the second service is written, the first one has created it.
     h.lookup.tables
-      .mockImplementationOnce(() => Promise.resolve(new Map()))
-      .mockImplementationOnce(() => Promise.resolve(new Map()))
+      .mockImplementationOnce(() => Promise.resolve(new Map<string, ExistingSourceTable>()))
+      .mockImplementationOnce(() => Promise.resolve(new Map<string, ExistingSourceTable>()))
       .mockImplementationOnce(() =>
         Promise.resolve(new Map([['c360_new', systemTable('C360_NEW', 700, [{ id: 970, code: 'CIF_NO' }])]])),
       );
@@ -223,9 +238,15 @@ describe('SourceTableImportService', () => {
       s.getCell(4, colOf(LAYOUT, 'code')).value = 'cif_no';
     });
     const res = await h.service.import(file, false, CALLER);
-    expect(res.issues).toEqual([]);
+    expect(errorsOf(res)).toEqual([]);
+    // row 4 repeats a code first declared on row 2: it shares that term, its differing cells are flagged
+    expect(warningsOf(res)).toEqual(
+      expect.arrayContaining([`PHYSICAL_TERM_FIELD_IGNORED@${col('technical_description')}4`]),
+    );
     expect(res.summary.services).toMatchObject({ total: 2, updated: 2 });
-    const calls = h.writeService.attachSourceTables.mock.calls as unknown as Array<[number, Array<Record<string, any>>]>;
+    const calls = h.writeService.attachSourceTables.mock.calls as unknown as Array<
+      [number, Array<Record<string, any>>]
+    >;
     const first = calls.find((c) => c[0] === 7)?.[1] ?? [];
     const second = calls.find((c) => c[0] === 8)?.[1] ?? [];
     // first service: a new table (no id) with its codes
@@ -236,13 +257,68 @@ describe('SourceTableImportService', () => {
     expect((second[1].terms as Array<Record<string, unknown>>).map((t) => [t.id, t.code])).toEqual([[970, 'CIF_NO']]);
   });
 
+  it('EXISTING table, a new code on two services of the file: the second one shares the term the first created', async () => {
+    const other: SourceTableService = { ...existingService(), id: 8, code: 'API_EDA_C360_8', activeVersionId: 80 };
+    const h = harness({ services: [existingService(), other] });
+    const table = systemTable('C360_X', 600);
+    h.lookup.tables
+      .mockImplementationOnce(() => Promise.resolve(new Map([['c360_x', table]])))
+      .mockImplementationOnce(() => Promise.resolve(new Map([['c360_x', table]])))
+      .mockImplementationOnce(() =>
+        Promise.resolve(new Map([['c360_x', systemTable('C360_X', 600, [{ id: 980, code: 'DOB' }])]])),
+      );
+    const file = await edit(await exampleFile(), (s) => {
+      for (const r of [2, 3, 4]) s.getCell(r, colOf(LAYOUT, 'table_name')).value = 'C360_X';
+      s.getCell(4, colOf(LAYOUT, 'service_code')).value = 'API_EDA_C360_8';
+      s.getCell(4, colOf(LAYOUT, 'code')).value = 'dob';
+    });
+    const res = await h.service.import(file, false, CALLER);
+    expect(errorsOf(res)).toEqual([]);
+    // row 4 repeats a code first declared on row 2: it shares that term, its differing cells are flagged
+    expect(warningsOf(res)).toEqual(
+      expect.arrayContaining([`PHYSICAL_TERM_FIELD_IGNORED@${col('technical_description')}4`]),
+    );
+    expect(res.summary.services).toMatchObject({ total: 2, updated: 2 });
+    const calls = h.writeService.attachSourceTables.mock.calls as unknown as Array<
+      [number, Array<Record<string, any>>]
+    >;
+    const second = calls.find((c) => c[0] === 8)?.[1] ?? [];
+    expect(second[1]).toMatchObject({ id: 600, name: 'C360_X' });
+    expect((second[1].terms as Array<Record<string, unknown>>).map((t) => [t.id, t.code])).toEqual([[980, 'DOB']]);
+  });
+
+  it('a new code repeated in the file takes the values of its FIRST row, whichever service is written first', async () => {
+    const other: SourceTableService = { ...existingService(), id: 8, code: 'API_EDA_C360_8', activeVersionId: 80 };
+    const h = harness({ services: [existingService(), other] });
+    let firstDescription = '';
+    const file = await edit(await exampleFile(), (s) => {
+      for (const r of [2, 3, 4]) s.getCell(r, colOf(LAYOUT, 'table_name')).value = 'C360_NEW';
+      // service 8 appears first (row 2), so it is written first; the code X is first declared on row 3 (service 7)
+      s.getCell(2, colOf(LAYOUT, 'service_code')).value = 'API_EDA_C360_8';
+      s.getCell(3, colOf(LAYOUT, 'code')).value = 'X_COL';
+      s.getCell(4, colOf(LAYOUT, 'service_code')).value = 'API_EDA_C360_8';
+      s.getCell(4, colOf(LAYOUT, 'code')).value = 'x_col';
+      s.getCell(4, colOf(LAYOUT, 'technical_description')).value = 'other description';
+      firstDescription = cellText(s.getCell(3, colOf(LAYOUT, 'technical_description')).value);
+    });
+    const res = await h.service.import(file, false, CALLER);
+    expect(errorsOf(res)).toEqual([]);
+    expect(warningsOf(res)).toContain(`PHYSICAL_TERM_FIELD_IGNORED@${col('technical_description')}4`);
+    const calls = h.writeService.attachSourceTables.mock.calls as unknown as Array<
+      [number, Array<Record<string, any>>]
+    >;
+    expect(calls[0][0]).toBe(8);
+    const created = (calls[0][1][1].terms as Array<Record<string, unknown>>).find((t) => t.code === 'x_col');
+    expect(created).toMatchObject({ technical_description: firstDescription });
+  });
+
   it('rejects a code whose term in the table is inactive', async () => {
     const h = harness({ tables: [systemTable('C360_X', 600, [{ id: 950, code: 'CIF_NO', status: 'inactive' }])] });
     const file = await edit(await exampleFile(), (s) => {
       for (const r of [2, 3, 4]) s.getCell(r, colOf(LAYOUT, 'table_name')).value = 'c360_x';
     });
     const res = await h.service.import(file, false, CALLER);
-    expect(res.issues.map((i) => i.code)).toEqual(['PHYSICAL_TERM_INACTIVE']);
+    expect(errorsOf(res)).toEqual(['PHYSICAL_TERM_INACTIVE']);
     expect(h.writeService.attachSourceTables).not.toHaveBeenCalled();
   });
 

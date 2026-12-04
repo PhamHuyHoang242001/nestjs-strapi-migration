@@ -64,6 +64,37 @@ const err = (ctx: PlanContext, r: ImportRow, key: string | undefined, code: stri
 // Property of the table body -> column of the sheet.
 const TERM_COLUMN: Record<string, string> = { logical_term_id: 'logical_code' };
 
+// The term columns of a row, as compared between rows and against a stored term (blank = null).
+interface TermCells {
+  technical_description: string | null;
+  data_type: string | null;
+  is_required: boolean | string;
+  example_value: string | null;
+  logical_code: string | null;
+}
+const blank = (x: string | null | undefined): string | null => (x === undefined || x === null || x === '' ? null : x);
+const TERM_CELL_LABEL: Record<keyof TermCells, string> = {
+  technical_description: 'mô tả kỹ thuật',
+  data_type: 'Data Type',
+  is_required: 'bắt buộc',
+  example_value: 'ví dụ',
+  logical_code: 'thuật ngữ chuẩn hoá',
+};
+const storedCells = (t: StoredTerm): TermCells => ({
+  technical_description: blank(t.technical_description),
+  data_type: blank(t.data_type),
+  is_required: t.is_required,
+  example_value: blank(t.example_value),
+  logical_code: t.logical_term?.code ?? null,
+});
+// Columns of `row` that differ from `ref` (codes compared without case for the logical term).
+const differentCells = (row: TermCells, ref: TermCells): Array<keyof TermCells> =>
+  (Object.keys(TERM_CELL_LABEL) as Array<keyof TermCells>).filter((k) =>
+    k === 'logical_code'
+      ? (row[k] ?? '').toLowerCase() !== (ref[k] ?? '').toLowerCase()
+      : String(row[k] ?? '') !== String(ref[k] ?? ''),
+  );
+
 // Groups the rows by service then by table and checks everything that needs no write: the service and its
 // department, table names, codes, logical terms, and the size caps. A table name that exists in the system (the
 // service's own or another one) takes the rows; any other name creates a table, and when several services of the
@@ -72,6 +103,9 @@ const TERM_COLUMN: Record<string, string> = { logical_term_id: 'logical_code' };
 // per table.
 export async function planGroups(ctx: PlanContext): Promise<Map<string, ServiceGroup>> {
   const groups = new Map<string, ServiceGroup>();
+  // A code new to its table, by "table|code": the first row of the file that declares it decides the term; later rows
+  // (of other services) share it, with that row's values.
+  const firstDeclared = new Map<string, { row: number; cells: TermCells; term: Record<string, unknown> }>();
   for (const r of ctx.rows) {
     const v = r.values;
     checkRequired(SOURCE_TABLE_IMPORT_LAYOUT, TERMS_SHEET, r, ctx.issues);
@@ -129,7 +163,7 @@ export async function planGroups(ctx: PlanContext): Promise<Map<string, ServiceG
         firstRow: r.row,
       };
       group.tables.set(nameKey, table);
-    } else if (v.table_description && v.table_description !== table.description) {
+    } else if (v.table_description && v.table_description !== table.description && !own && !existing) {
       err(
         ctx,
         r,
@@ -139,6 +173,25 @@ export async function planGroups(ctx: PlanContext): Promise<Map<string, ServiceG
         true,
       );
     }
+    // A table that already exists keeps its stored description.
+    const storedDescription = own ? own.description : existing?.description;
+    if ((own || existing) && v.table_description && v.table_description !== (storedDescription ?? '')) {
+      err(
+        ctx,
+        r,
+        'table_description',
+        'TABLE_DESCRIPTION_IGNORED',
+        `Bảng ${table.name} đã có: giữ mô tả đã lưu ("${storedDescription ?? ''}")`,
+        true,
+      );
+    }
+    const cells: TermCells = {
+      technical_description: blank(v.technical_description),
+      data_type: blank(v.data_type),
+      is_required: isRequired,
+      example_value: blank(v.example_value),
+      logical_code: blank(v.logical_code),
+    };
     const codeKey = lower(v.code);
     const taken = table.own?.terms.some((t) => lower(t.code) === codeKey);
     const stored = existing?.terms.get(codeKey);
@@ -170,15 +223,44 @@ export async function planGroups(ctx: PlanContext): Promise<Map<string, ServiceG
         `Mã "${stored.code}" đã có trong bảng ${table.name}: dùng thuật ngữ có sẵn, giữ nguyên thông tin đã lưu`,
         true,
       );
+      for (const k of differentCells(cells, storedCells(stored))) {
+        err(
+          ctx,
+          r,
+          k,
+          'PHYSICAL_TERM_FIELD_IGNORED',
+          `Khác ${TERM_CELL_LABEL[k]} đã lưu của mã "${stored.code}": giữ giá trị đã lưu`,
+          true,
+        );
+      }
     } else {
-      table.terms.push({
+      const term = {
         code: v.code,
         technical_description: v.technical_description,
         data_type: v.data_type,
         is_required: isRequired,
         example_value: v.example_value || undefined,
         logical_term_id: logicalId,
-      });
+      };
+      const declaredKey = `${nameKey}|${codeKey}`;
+      const first = v.code ? firstDeclared.get(declaredKey) : undefined;
+      if (first) {
+        // Declared earlier in the file (by another service): same term, with the first row's values.
+        for (const k of differentCells(cells, first.cells)) {
+          err(
+            ctx,
+            r,
+            k,
+            'PHYSICAL_TERM_FIELD_IGNORED',
+            `Khác ${TERM_CELL_LABEL[k]} của mã "${v.code}" ở dòng ${first.row}: dùng giá trị dòng ${first.row}`,
+            true,
+          );
+        }
+        table.terms.push({ ...first.term, code: v.code });
+      } else {
+        if (v.code) firstDeclared.set(declaredKey, { row: r.row, cells, term });
+        table.terms.push(term);
+      }
       table.termRows.push(r.row);
     }
   }
@@ -322,12 +404,11 @@ export class SourceTableImportService {
       let versionNo: number | undefined;
       if (clean && !dryRun && group.service) {
         try {
-          const created = await this.lookup.tables(
-            [...group.tables.values()].filter((t) => !t.own && !t.existing).map((t) => lower(t.name)),
-          );
+          // Tables as they are now: an earlier service of the file may have created a table or terms in it.
+          const current = await this.lookup.tables([...group.tables.values()].map((t) => lower(t.name)));
           const res = await this.writeService.attachSourceTables(
             group.service.id,
-            this.mergedTables(group, created),
+            this.mergedTables(group, current),
             caller,
           );
           status = 'updated';
@@ -385,17 +466,24 @@ export class SourceTableImportService {
   }
 
   // The service's tables as stored (picked then new terms appended last in their table), followed by the tables it
-  // does not have yet: tables of the system (kept as stored) and new ones. `created` = new tables of the file that an
-  // earlier service already created: they are used as stored, and a code already in them picks that term.
+  // does not have yet: tables of the system (kept as stored) and new ones. `current` = the file's tables as they are
+  // just before this service is written: a table or a term that an earlier service of the file created is used as
+  // stored (codes are unique per table, so a code already there is that term, shared).
   private mergedTables(
     group: ServiceGroup,
-    created: Map<string, ExistingSourceTable> = new Map(),
+    current: Map<string, ExistingSourceTable> = new Map(),
   ): DataServiceSourceTableInputDto[] {
     const service = group.service;
-    const added = (t: TableGroup) => [
-      ...t.picked.map(keepTerm),
-      ...(t.terms as unknown as ReturnType<typeof keepTerm>[]),
-    ];
+    const added = (t: TableGroup) => {
+      const now = current.get(lower(t.name));
+      return [
+        ...t.picked.map(keepTerm),
+        ...(t.terms as unknown as ReturnType<typeof keepTerm>[]).map((x) => {
+          const stored = now?.terms.get(lower(x.code));
+          return stored && stored.status === 'active' ? keepTerm(stored) : x;
+        }),
+      ];
+    };
     const kept = service.tables.map((t) => {
       const more = group.tables.get(t.name.toLowerCase());
       const body = keepTable(t);
@@ -404,13 +492,9 @@ export class SourceTableImportService {
     const fresh = [...group.tables.values()]
       .filter((t) => !t.own)
       .map((t) => {
-        const table = t.existing ?? created.get(lower(t.name));
+        const table = t.existing ?? current.get(lower(t.name));
         if (!table) return { name: t.name, description: t.description || undefined, terms: added(t) };
-        const terms = added(t).map((x) => {
-          const stored = t.existing ? undefined : table.terms.get(lower(x.code));
-          return stored ? keepTerm(stored) : x;
-        });
-        return { id: table.id, name: table.name, description: table.description, terms };
+        return { id: table.id, name: table.name, description: table.description, terms: added(t) };
       });
     return [...kept, ...fresh] as unknown as DataServiceSourceTableInputDto[];
   }
