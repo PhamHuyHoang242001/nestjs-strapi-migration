@@ -23,7 +23,7 @@
 <hashTree></hashTree>
 <CacheManager guiclass="CacheManagerGui" testclass="CacheManager" testname="Cache như trình duyệt" enabled="true">
 <boolProp name="clearEachIteration">false</boolProp>
-<boolProp name="useExpires">true</boolProp>
+<boolProp name="useExpires">false</boolProp>
 <boolProp name="CacheManager.controlledByThread">false</boolProp></CacheManager>
 <hashTree></hashTree>
 <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Header chung" enabled="true">
