@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+<hashTree>
+<TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Test tải website (chỉ mở link, không ghi dữ liệu)" enabled="true">
+<stringProp name="TestPlan.comments">Link lấy từ links.txt, cấu hình ở cau-hinh.properties</stringProp></TestPlan>
+<hashTree>
+<ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Người dùng ảo" enabled="true">
+<stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+<elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+<boolProp name="LoopController.continue_forever">false</boolProp>
+<stringProp name="LoopController.loops">-1</stringProp></elementProp>
+<stringProp name="ThreadGroup.num_threads">${__P(users,1)}</stringProp>
+<stringProp name="ThreadGroup.ramp_time">${__P(rampup,10)}</stringProp>
+<boolProp name="ThreadGroup.scheduler">true</boolProp>
+<stringProp name="ThreadGroup.duration">${__P(duration,30)}</stringProp>
+<stringProp name="ThreadGroup.delay"></stringProp>
+<boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp></ThreadGroup>
+<hashTree>
+<CookieManager guiclass="CookiePanel" testclass="CookieManager" testname="Cookie riêng từng user" enabled="true">
+<collectionProp name="CookieManager.cookies"/>
+<boolProp name="CookieManager.clearEachIteration">false</boolProp>
+<boolProp name="CookieManager.controlledByThreadGroup">false</boolProp></CookieManager>
+<hashTree></hashTree>
+<CacheManager guiclass="CacheManagerGui" testclass="CacheManager" testname="Cache như trình duyệt" enabled="true">
+<boolProp name="clearEachIteration">false</boolProp>
+<boolProp name="useExpires">true</boolProp>
+<boolProp name="CacheManager.controlledByThread">false</boolProp></CacheManager>
+<hashTree></hashTree>
+<HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Header chung" enabled="true">
+<collectionProp name="HeaderManager.headers">
+<elementProp name="" elementType="Header">
+<stringProp name="Header.name">User-Agent</stringProp>
+<stringProp name="Header.value">JMeter-LoadTest</stringProp></elementProp></collectionProp></HeaderManager>
+<hashTree></hashTree>
+<HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="${label}" enabled="true">
+<elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments">
+<collectionProp name="Arguments.arguments"/></elementProp>
+<stringProp name="HTTPSampler.path">${url}</stringProp>
+<stringProp name="HTTPSampler.method">GET</stringProp>
+<boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+<boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+<boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+<boolProp name="HTTPSampler.image_parser">true</boolProp>
+<boolProp name="HTTPSampler.concurrentDwn">true</boolProp>
+<stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+<stringProp name="HTTPSampler.embedded_url_re">https?://([^/:]+\.)?(${__groovy(props.getProperty("domain"\,"").split("\,").collect{it.trim().replaceFirst("^https?://"\,"").replaceFirst("[:/].*"\,"").replace("."\,"[.]")}.join("|"))})(:[0-9]+)?(/.*)?</stringProp>
+<stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+<stringProp name="HTTPSampler.response_timeout">30000</stringProp></HTTPSamplerProxy>
+<hashTree>
+<JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Chọn link và tài khoản" enabled="true">
+<stringProp name="scriptLanguage">groovy</stringProp>
+<stringProp name="parameters"></stringProp>
+<stringProp name="filename"></stringProp>
+<stringProp name="cacheKey">true</stringProp>
+<stringProp name="script">import org.apache.jmeter.services.FileServer
+import org.apache.jmeter.protocol.http.control.Header
+
+// Doc links.txt va tokens.txt dung 1 lan cho ca luot test
+def key = 'lt.data.' + vars.get('TESTSTART.MS')
+def data
+synchronized (props) {
+  data = props.get(key)
+  if (data == null) {
+    def base = FileServer.getFileServer().getBaseDir()
+    def read = { String name -&gt;
+      def f = new File(base, name)
+      f.exists() ? f.getText('UTF-8').replace('\uFEFF', '').readLines()*.trim().findAll { it &amp;&amp; !it.startsWith('#') } : []
+    }
+    def words = { String p, String d -&gt; props.getProperty(p, d).split(',')*.trim()*.toLowerCase().findAll { it } }
+    def domains = words('domain', '').collect { it.replaceFirst('^https?://', '').replaceFirst('[:/].*$', '') }
+    def blocked = words('boQua', '')
+    def urls = new LinkedHashSet(), skipped = []
+    read('links.txt').each { String raw -&gt;
+      def u = raw.replaceAll('^[\'"]|[\'",]+$', '').replaceFirst('#.*$', '')
+      u = u.collect { c -&gt; (c ==~ /[A-Za-z0-9\-._~:\/?@!$&amp;'()*+,;=%]/) ? c : URLEncoder.encode(c, 'UTF-8').replace('+', '%20') }.join('')
+      URL parsed = null
+      try { parsed = new URL(u) } catch (ignored) { }
+      if (parsed == null || !(parsed.protocol in ['http', 'https'])) { skipped &lt;&lt; "KHONG PHAI LINK  $raw"; return }
+      def host = parsed.host.toLowerCase()
+      if (!domains.any { host == it || host.endsWith('.' + it) }) { skipped &lt;&lt; "KHAC TEN MIEN  $raw"; return }
+      def word = blocked.find { parsed.path.toLowerCase().contains(it) }
+      if (word) { skipped &lt;&lt; "CO TU CAM '$word'  $raw"; return }
+      urls &lt;&lt; u
+    }
+    def hosts = urls.collect { new URL(it).authority }.unique()
+    def links = urls.collect { u -&gt;
+      def p = new URL(u)
+      def path = (p.path ?: '/').replaceAll('/[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}(?=/|$)', '/{id}').replaceAll('/\\d+(?=/|$)', '/{id}')
+      [url: u, label: (hosts.size() &gt; 1 ? p.authority : '') + path]
+    }
+    data = [links: links, tokens: read('tokens.txt')]
+    props.put(key, data)
+    log.info('links.txt: dung ' + links.size() + ' link, bo qua ' + skipped.size() + ', token: ' + data.tokens.size())
+    def out = props.getProperty('outDir')
+    if (out &amp;&amp; skipped) new File(base, out + '/link-bo-qua.txt').setText(skipped.join(System.lineSeparator()), 'UTF-8')
+  }
+}
+
+def user = ctx.getThreadNum()
+if (!data.links) {
+  vars.put('url', 'http://khong-co-link-hop-le.invalid/')
+  vars.put('label', 'KHONG CO LINK HOP LE: xem lai links.txt va domain')
+  prev?.setStopTest(true)
+} else {
+  def check = props.getProperty('kiemTra', 'false') == 'true'
+  int i = check ? (vars.get('i') ?: '0') as int : java.util.concurrent.ThreadLocalRandom.current().nextInt(data.links.size())
+  vars.put('i', String.valueOf(i + 1))
+  vars.put('total', String.valueOf(data.links.size()))
+  vars.put('url', data.links[i].url)
+  vars.put('label', data.links[i].label)
+}
+
+// Moi user giu 1 tai khoan. tokens.txt trong = khong dang nhap
+if (data.tokens) {
+  String t = data.tokens[user % data.tokens.size()]
+  def cookie = t.toLowerCase().startsWith('cookie:')
+  def h = sampler.getHeaderManager()
+  h.removeHeaderNamed('Authorization'); h.removeHeaderNamed('Cookie')
+  if (cookie) h.add(new Header('Cookie', t.substring(7).trim()))
+  else h.add(new Header('Authorization', 'Bearer ' + t.replaceFirst('(?i)^(authorization:)?\\s*(bearer\\s+)?', '')))
+}</stringProp></JSR223PreProcessor>
+<hashTree></hashTree>
+<UniformRandomTimer guiclass="UniformRandomTimerGui" testclass="UniformRandomTimer" testname="User dừng lại đọc rồi mới bấm tiếp" enabled="true">
+<stringProp name="ConstantTimer.delay">${__jexl3(${__P(nghiItNhat,2)} * 1000)}</stringProp>
+<stringProp name="RandomTimer.range">${__jexl3((${__P(nghiNhieuNhat,5)} - ${__P(nghiItNhat,2)}) * 1000)}</stringProp></UniformRandomTimer>
+<hashTree></hashTree></hashTree>
+<JSR223Listener guiclass="TestBeanGUI" testclass="JSR223Listener" testname="Kiểm tra link / tự dừng khi lỗi nhiều" enabled="true">
+<stringProp name="scriptLanguage">groovy</stringProp>
+<stringProp name="parameters"></stringProp>
+<stringProp name="filename"></stringProp>
+<stringProp name="cacheKey">true</stringProp>
+<stringProp name="script">import java.util.concurrent.atomic.AtomicInteger
+import org.apache.jmeter.services.FileServer
+
+if (props.getProperty('kiemTra', 'false') == 'true') {
+  // Che do kiem tra: moi link goi 1 lan, ghi ket qua ra kiem-tra.txt
+  def code = prev.getResponseCode()
+  def state = !prev.isSuccessful() ? 'LOI   ' : code.startsWith('3') ? 'CHUYEN' : 'OK    '
+  def shown = code.length() &gt; 3 ? 'KHONG KET NOI DUOC' : code
+  new File(FileServer.getFileServer().getBaseDir(), props.getProperty('outDir') + '/kiem-tra.txt')
+    .append(state + ' ' + shown + '  ' + String.valueOf(prev.getTime()).padLeft(6) + ' ms  ' + vars.get('url') + System.lineSeparator(), 'UTF-8')
+  if ((vars.get('i') ?: '1').toInteger() &gt;= (vars.get('total') ?: '1').toInteger()) prev.setStopThread(true)
+  return
+}
+
+// Tu dung khi loi vuot nguong (tinh sau 50 request) de khong lam sap he thong
+def run = vars.get('TESTSTART.MS')
+def all = props.computeIfAbsent('lt.all.' + run, { new AtomicInteger() })
+def bad = props.computeIfAbsent('lt.bad.' + run, { new AtomicInteger() })
+int n = all.incrementAndGet()
+int e = prev.isSuccessful() ? bad.get() : bad.incrementAndGet()
+int limit = props.getProperty('dungKhiLoi', '10').trim().toInteger()
+if (n &gt;= 50 &amp;&amp; e * 100 &gt; n * limit) {
+  if (props.putIfAbsent('lt.stop.' + run, 'x') == null) {
+    println '*** TU DONG DUNG: ' + e + '/' + n + ' request loi, vuot ' + limit + '%. Ma loi gan nhat: ' + prev.getResponseCode() + ' ***'
+  }
+  prev.setStopTest(true)
+}</stringProp></JSR223Listener>
+<hashTree></hashTree></hashTree></hashTree></hashTree></jmeterTestPlan>
