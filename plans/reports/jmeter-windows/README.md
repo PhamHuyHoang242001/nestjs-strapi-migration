@@ -40,6 +40,7 @@ Nên có vài tài khoản. Test xong thì xoá file này.
 
     cd C:\jmeter-test
     .\chay-test.bat kiem-tra             # mở thử từng link 1 lần, luôn làm trước
+    .\chay-test.bat                      # chạy theo users, duration trong cau-hinh.properties
     .\chay-test.bat 50 300               # 50 user trong 300 giây
     .\chay-test.bat 500 600 tang-dan     # tăng dần tới 500 user để tìm giới hạn
 

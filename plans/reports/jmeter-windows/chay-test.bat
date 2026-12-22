@@ -1,4 +1,5 @@
 @echo off
+rem  chay-test.bat                      Chay theo users, duration trong cau-hinh.properties
 rem  chay-test.bat kiem-tra             Mo thu tung link 1 lan
 rem  chay-test.bat 50 300               50 user trong 300 giay
 rem  chay-test.bat 500 600 tang-dan     Tang dan toi 500 user de tim gioi han
@@ -7,7 +8,7 @@ cd /d "%~dp0"
 set "JMETER=apache-jmeter-5.6.3\bin\jmeter.bat"
 if not exist "%JMETER%" goto thieu_jmeter
 if not exist links.txt goto thieu_link
-if "%~1"=="" goto huong_dan
+if "%~1"=="" goto theo_cau_hinh
 if /i "%~1"=="kiem-tra" goto kiem_tra
 
 set "USERS=%~1"
@@ -18,6 +19,13 @@ if /i "%~3"=="tang-dan" set /a RAMPUP=DURATION*9/10
 set "RUN=ket-qua-%USERS%user-%RANDOM%"
 mkdir "%RUN%"
 call "%JMETER%" -n -t load-test.jmx -q cau-hinh.properties -Jusers=%USERS% -Jrampup=%RAMPUP% -Jduration=%DURATION% -JoutDir=%RUN% -l "%RUN%\ket-qua.csv" -j "%RUN%\jmeter.log" -e -o "%RUN%\bao-cao"
+if exist "%RUN%\bao-cao\index.html" start "" "%RUN%\bao-cao\index.html"
+goto het
+
+:theo_cau_hinh
+set "RUN=ket-qua-%RANDOM%"
+mkdir "%RUN%"
+call "%JMETER%" -n -t load-test.jmx -q cau-hinh.properties -JoutDir=%RUN% -l "%RUN%\ket-qua.csv" -j "%RUN%\jmeter.log" -e -o "%RUN%\bao-cao"
 if exist "%RUN%\bao-cao\index.html" start "" "%RUN%\bao-cao\index.html"
 goto het
 
@@ -40,12 +48,6 @@ echo # Dan link vao day, moi dong 1 link> links.txt
 echo Chua co links.txt. Da tao file, hay dan link vao, luu lai roi chay lai.
 notepad links.txt
 goto het
-
-:huong_dan
-echo Cach dung:
-echo   chay-test.bat kiem-tra
-echo   chay-test.bat 50 300
-echo   chay-test.bat 500 600 tang-dan
 
 :het
 endlocal
