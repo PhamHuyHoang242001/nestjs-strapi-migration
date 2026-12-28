@@ -13,4 +13,8 @@ export class BiHubTag extends BaseSoftDeleteEntity {
 
   @Column({ type: 'enum', enum: BiHubTagStatus, nullable: true })
   public tag_status: BiHubTagStatus;
+
+  // Tags are personal: only this user sees and edits the tag
+  @Column({ type: 'int', nullable: true })
+  public user_id: number;
 }

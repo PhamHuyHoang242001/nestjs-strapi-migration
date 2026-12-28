@@ -214,3 +214,9 @@ export const MA_REPORT_TEMPLATE_FOLDER: string = process.env.MA_REPORT_TEMPLATE_
 export const MA_REQUEST_DOWNLOAD: string = process.env.MA_REQUEST_DOWNLOAD ?? '';
 export const MA_OUTPUT_BUCKET: string = process.env.MA_OUTPUT_BUCKET ?? '';
 export const AWS_ENDPOINT: string = process.env.AWS_ENDPOINT ?? '';
+
+// BI Hub: allowed start of PowerBI / Superset report links, comma-separated. Empty = any link is accepted.
+export const BI_REPORT_URL_PREFIXES: string[] = (process.env.BI_REPORT_URL_PREFIXES ?? '')
+  .split(',')
+  .map((prefix) => prefix.trim())
+  .filter(Boolean);

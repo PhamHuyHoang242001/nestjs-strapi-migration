@@ -33,6 +33,8 @@ import { DataAccessModule } from '@modules/data-access/data-access.module';
 import { BiccDepartmentModule } from '@modules/bicc-department/bicc-department.module';
 import { BiPaymentModule } from '@modules/bi-payment/bi-payment.module';
 import { BiHubDiagnosticReportModule } from '@modules/bi-hub-diagnostic-report/bi-hub-diagnostic-report.module';
+import { BiHubDescriptiveReportModule } from '@modules/bi-hub-descriptive-report/bi-hub-descriptive-report.module';
+import { DescriptiveTransformFileResolver } from '@modules/bi-hub-descriptive-report/descriptive-transform-file.resolver';
 import { MaToolReportModule } from '@modules/ma-tool-report/ma-tool-report.module';
 import { TransformFileModule } from '@common/transform-file';
 import { DiagnosticTransformFileResolver } from '@modules/bi-hub-diagnostic-report/diagnostic-transform-file.resolver';
@@ -111,10 +113,11 @@ import { ConfigsModule } from '@modules/configs/configs.module';
     BiccDepartmentModule,
     BiPaymentModule,
     BiHubDiagnosticReportModule,
+    BiHubDescriptiveReportModule,
     MaToolReportModule,
     TransformFileModule.register({
       imports: [TypeOrmModule.forFeature([BIHubDiagnosticReport, BIHubDiagnosticHistoryReport, BiDiagnosticLog])],
-      resolvers: [DiagnosticTransformFileResolver],
+      resolvers: [DiagnosticTransformFileResolver, DescriptiveTransformFileResolver],
     }),
     AuthorizationModule,
     MicroCacheModule,

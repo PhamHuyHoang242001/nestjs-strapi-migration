@@ -1,9 +1,9 @@
-import { BaseSoftDeleteEntity } from '@configuration/base-entity';
+import { BaseAuthorUserSoftDeleteColumn } from '@configuration/base-entity';
 import { Column, Entity } from 'typeorm';
 
 // Org hierarchy: division level
 @Entity('bi_hub_divisions')
-export class BiHubDivision extends BaseSoftDeleteEntity {
+export class BiHubDivision extends BaseAuthorUserSoftDeleteColumn {
   @Column({ nullable: false })
   public name: string;
 
@@ -12,4 +12,7 @@ export class BiHubDivision extends BaseSoftDeleteEntity {
 
   @Column({ nullable: true })
   public is_deleted: boolean;
+
+  @Column({ type: 'varchar', length: 1000, nullable: true })
+  public description: string;
 }

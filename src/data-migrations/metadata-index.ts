@@ -10,8 +10,10 @@ import { DataSelfServeRequestDataMigration } from './metadata/data-self-serve-re
 import { DataSelfServeValidationLogDataMigration } from './metadata/data-self-serve-validation-log.data-migration';
 import { DataSelfServeLookupDataMigration } from './metadata/data-self-serve-lookup.data-migration';
 import { DataSelfServeConfigDataMigration } from './metadata/data-self-serve-config.data-migration';
+import { BiHubDescriptiveReportDataMigration } from './metadata/bi-hub-descriptive-report.data-migration';
 
 enum TableName {
+  BI_HUB_DESCRIPTIVE_REPORT = 'bi_hub_descriptive_report',
   BI_HUB_BICC_DEPARTMENT = 'bi_hub_bicc_department',
   BI_HUB_DIAGNOSTIC_REPORT = 'bi_hub_diagnostic_report',
   BI_HUB_DIAGNOSTIC_FILE = 'bi_hub_diagnostic_file',
@@ -108,6 +110,11 @@ const main = async () => {
       await script.run();
       break;
     }
+    case TableName.BI_HUB_DESCRIPTIVE_REPORT: {
+      const script = new BiHubDescriptiveReportDataMigration(params);
+      await script.run();
+      break;
+    }
     default:
       throw new Error(`Unknown table name: ${params.table_name}`);
   }
@@ -123,3 +130,4 @@ void main();
 // npm run start:data-migration -- --table_name=ma_tool_workspace --db_host=localhost --db_port=5432 --db_username=postgres --db_name=eda --db_password=123456aA
 // npm run start:data-migration -- --table_name=ma_tool_workspace_history --db_host=localhost --db_port=5432 --db_username=postgres --db_name=eda --db_password=123456aA
 // npm run start:data-migration -- --table_name=ma_tool_workspace_bookmark --db_host=localhost --db_port=5432 --db_username=postgres --db_name=eda --db_password=123456aA
+// npm run start:data-migration -- --table_name=bi_hub_descriptive_report --db_host=<host> --db_port=<port> --db_username=<user> --db_name=<db> --db_password=<password>

@@ -1,6 +1,8 @@
 export enum TransformFileModel {
   BI_DIAGNOSTIC_REPORT = 'bi_diagnostic_report',
   BI_DIAGNOSTIC_HISTORY_REPORT = 'bi_diagnostic_history_report',
+  BI_DESCRIPTIVE_REPORT = 'bi_descriptive_report',
+  BI_DESCRIPTIVE_HISTORY_REPORT = 'bi_descriptive_history_report',
 }
 
 export enum TransformFileExternalType {

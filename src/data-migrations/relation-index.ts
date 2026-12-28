@@ -5,8 +5,10 @@ import { MaToolWorkspaceRelationDataMigration } from './relation/ma-tool-workspa
 import { MaToolWorkspaceHistoryRelationDataMigration } from './relation/ma-tool-workspace-history.data-migration';
 import { MaToolWorkspaceBookmarkRelationDataMigration } from './relation/ma-tool-workspace-bookmark.data-migration';
 import { DataSelfServeRequestRelationDataMigration } from './relation/data-self-serve-request.data-migration';
+import { BiHubDescriptiveReportRelationDataMigration } from './relation/bi-hub-descriptive-report.data-migration';
 
 enum TableName {
+  BI_HUB_DESCRIPTIVE_REPORT = 'bi_hub_descriptive_report',
   BI_HUB_BICC_DEPARTMENT = 'bi_hub_bicc_department',
   BI_HUB_DIAGNOSTIC_REPORT = 'bi_hub_diagnostic_report',
   BI_HUB_DIAGNOSTIC_HISTORY_REPORT = 'bi_hub_diagnostic_history_report',
@@ -73,6 +75,11 @@ const main = async () => {
       await script.run();
       break;
     }
+    case TableName.BI_HUB_DESCRIPTIVE_REPORT: {
+      const script = new BiHubDescriptiveReportRelationDataMigration(params);
+      await script.run();
+      break;
+    }
     default:
       throw new Error(`Unknown table name: ${params.table_name}`);
   }
@@ -86,3 +93,4 @@ void main();
 // npm run start:relation-migration -- --table_name=ma_tool_workspace --db_host=localhost --db_port=5432 --db_username=postgres --db_name=eda --db_password=123456aA
 // npm run start:relation-migration -- --table_name=ma_tool_workspace_history --db_host=localhost --db_port=5432 --db_username=postgres --db_name=eda --db_password=123456aA
 // npm run start:relation-migration -- --table_name=ma_tool_workspace_bookmark --db_host=localhost --db_port=5432 --db_username=postgres --db_name=eda --db_password=123456aA
+// npm run start:relation-migration -- --table_name=bi_hub_descriptive_report --db_host=<host> --db_port=<port> --db_username=<user> --db_name=<db> --db_password=<password>

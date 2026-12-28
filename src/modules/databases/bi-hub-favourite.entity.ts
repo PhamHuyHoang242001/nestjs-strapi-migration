@@ -9,6 +9,9 @@ export class BiHubFavourite extends BaseSoftDeleteEntity {
   @Column({ type: 'int', nullable: true })
   public user_id: number;
 
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  public type: string;
+
   // FK to bi_hub_reports
   @Column({ type: 'int', nullable: false })
   public bi_hub_report_id: number;

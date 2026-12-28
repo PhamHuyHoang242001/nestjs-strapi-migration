@@ -66,11 +66,10 @@ The gate + handover are config-driven, so extending to a new table is mostly con
    scoping, and handover already resolve the edit permission (`action='update'`) per module
    dynamically.
 
-**Blocker for `bi_hub_reports` today (verify before enabling):**
-`bi-hub-descriptive-report.entity.ts` has no creator column, and the repo has no create service
-for descriptive reports (only read/join paths in `bicc-department.service.ts`). Until a
-create-flow + creator column exist, descriptive is documented here as an exemplar only and is
-**not** added to `MANAGE_ENABLED_MODULES` (avoids a half-wired gate).
+**State of `bi_hub_reports`:** the create flow (`bi-hub-descriptive-report-write.service.ts`) now
+records `created_by_user_id` and calls `grantCreatorAccess`, so step 2 is done. The table is still
+**not** in `MANAGE_ENABLED_MODULES`: step 1 is a product decision. Reports copied from Strapi have a
+creator but no grant, so they need the same backfill as diagnostic (see below).
 
 ## Deferred (not in this round)
 

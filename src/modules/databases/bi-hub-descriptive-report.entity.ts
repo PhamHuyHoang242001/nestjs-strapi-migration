@@ -6,7 +6,7 @@ import {
   BiHubReportStatusActive,
   BiHubReportType,
 } from '@common/enums';
-import { BaseSoftDeleteEntity } from '@configuration/base-entity';
+import { BaseAuthorUserSoftDeleteColumn } from '@configuration/base-entity';
 import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, OneToMany } from 'typeorm';
 import { BiHubBiccDepartment } from './bi-hub-bicc-department.entity';
 import { BiHubCenter } from './bi-hub-center.entity';
@@ -24,7 +24,7 @@ import { BiHubTag } from './bi-hub-tag.entity';
 
 // Central BI Hub report entity — owns all M:N junction tables
 @Entity('bi_hub_reports')
-export class BiHubDescriptiveReport extends BaseSoftDeleteEntity {
+export class BiHubDescriptiveReport extends BaseAuthorUserSoftDeleteColumn {
   @Column({ nullable: false })
   public name: string;
 
@@ -34,13 +34,14 @@ export class BiHubDescriptiveReport extends BaseSoftDeleteEntity {
   @Column({ nullable: false })
   public requester: string;
 
-  @Column({ type: 'timestamp', nullable: false })
+  // ad-hoc reports have order/due dates, regular reports have a sending date
+  @Column({ type: 'timestamp', nullable: true })
   public order_date: Date;
 
-  @Column({ type: 'timestamp', nullable: false })
+  @Column({ type: 'timestamp', nullable: true })
   public sending_date: Date;
 
-  @Column({ type: 'timestamp', nullable: false })
+  @Column({ type: 'timestamp', nullable: true })
   public due_date: Date;
 
   @Column({

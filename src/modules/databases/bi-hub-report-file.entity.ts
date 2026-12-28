@@ -14,6 +14,13 @@ export class BiHubReportFile extends BaseSoftDeleteEntity {
   @Column({ nullable: true })
   public file_url: string;
 
+  @Column({ type: 'varchar', nullable: true })
+  public type: string;
+
+  // Only one file per report is the current one; older rows are kept
+  @Column({ type: 'boolean', nullable: true, default: false })
+  public lastest_version: boolean;
+
   // FK to bi_hub_reports
   @Column({ type: 'int', nullable: false })
   public bi_hub_report_id: number;
