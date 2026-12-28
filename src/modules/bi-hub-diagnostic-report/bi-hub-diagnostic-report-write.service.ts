@@ -6,7 +6,7 @@ import { BIHubDiagnosticHistoryReport } from '@modules/databases/bi-diagnostic-h
 import { BiHubBiccDepartment } from '@modules/databases/bi-hub-bicc-department.entity';
 import { exportExcelToResponse, ExcelColumn } from '@common/utils';
 import { Response } from 'express';
-import dayjs from 'dayjs';
+import * as dayjs from 'dayjs';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { CreateDiagnosticReportDto, UpdateDiagnosticReportDto, DownloadDiagnosticReportDto } from './dto';
