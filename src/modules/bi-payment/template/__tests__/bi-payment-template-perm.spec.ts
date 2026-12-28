@@ -10,21 +10,21 @@ describe('BiPaymentTemplateController perm mapping', () => {
   it('search gắn view/upload/upload_recon/content_view/template_create', () =>
     expect(getPerm('search')).toEqual([
       'bp_program_view',
-      'bp_program_upload',
+      'bp_program_upload_all',
       'bp_program_upload_recon',
       'bp_program_content_view',
       'bp_template_create',
     ]));
   it('details gắn upload/upload_recon/content_view/template_create', () =>
     expect(getPerm('details')).toEqual([
-      'bp_program_upload',
+      'bp_program_upload_all',
       'bp_program_upload_recon',
       'bp_program_content_view',
       'bp_template_create',
     ]));
   it('download gắn upload/upload_recon/content_view/template_create', () =>
     expect(getPerm('download')).toEqual([
-      'bp_program_upload',
+      'bp_program_upload_all',
       'bp_program_upload_recon',
       'bp_program_content_view',
       'bp_template_create',
@@ -34,7 +34,7 @@ describe('BiPaymentTemplateController perm mapping', () => {
   it('delete gắn bp_template_delete', () => expect(getPerm('delete')).toEqual(['bp_template_delete']));
   it('deleteMany gắn bp_template_delete', () => expect(getPerm('deleteMany')).toEqual(['bp_template_delete']));
   it('userCreated gắn view/upload/upload_recon', () =>
-    expect(getPerm('userCreated')).toEqual(['bp_program_view', 'bp_program_upload', 'bp_program_upload_recon', 'bp_program_content_view']));
+    expect(getPerm('userCreated')).toEqual(['bp_program_view', 'bp_program_upload_all', 'bp_program_upload_recon', 'bp_program_content_view']));
   it('userUpdated gắn view/upload/upload_recon', () =>
-    expect(getPerm('userUpdated')).toEqual(['bp_program_view', 'bp_program_upload', 'bp_program_upload_recon', 'bp_program_content_view']));
+    expect(getPerm('userUpdated')).toEqual(['bp_program_view', 'bp_program_upload_all', 'bp_program_upload_recon', 'bp_program_content_view']));
 });

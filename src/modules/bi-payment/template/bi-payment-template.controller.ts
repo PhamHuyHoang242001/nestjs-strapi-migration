@@ -37,7 +37,7 @@ import { SortCamel, SortCamelParams } from '../common/decorators/sort-camel.deco
 // của program (mọi step), không cần upload. Data-scope vẫn resolve ở service.
 const TEMPLATE_LIST_PERMS = [
   'bp_program_view',
-  'bp_program_upload',
+  'bp_program_upload_all',
   'bp_program_upload_recon',
   'bp_program_content_view',
 ];
@@ -45,7 +45,7 @@ const TEMPLATE_SEARCH_PERMS = [...TEMPLATE_LIST_PERMS, 'bp_template_create'];
 // Content perms cho details/download: ai có upload/upload_recon (content-view)
 // HOẶC content_view (read-only full) HOẶC create-code (luồng duplicate cần xem template nguồn).
 const TEMPLATE_CONTENT_PERMS = [
-  'bp_program_upload',
+  'bp_program_upload_all',
   'bp_program_upload_recon',
   'bp_program_content_view',
   'bp_template_create',

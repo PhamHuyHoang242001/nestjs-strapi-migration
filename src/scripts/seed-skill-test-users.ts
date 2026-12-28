@@ -24,8 +24,8 @@ interface AccountSpec {
 
 const ACCOUNTS: AccountSpec[] = [
   { username: 'skill_viewer', email: 'skill.viewer@vpbank.com.vn', fullName: 'Skill Viewer', roleName: 'Skill Viewer', codes: [] },
-  { username: 'skill_uploader', email: 'skill.uploader@vpbank.com.vn', fullName: 'Skill Uploader', roleName: 'Skill Uploader', codes: ['skill_upload'] },
-  { username: 'skill_approver', email: 'skill.approver@vpbank.com.vn', fullName: 'Skill Approver', roleName: 'Skill Approver', codes: ['skill_upload', 'skill_approve'] },
+  { username: 'skill_uploader', email: 'skill.uploader@vpbank.com.vn', fullName: 'Skill Uploader', roleName: 'Skill Uploader', codes: ['ai_hub_skill_package_upload'] },
+  { username: 'skill_approver', email: 'skill.approver@vpbank.com.vn', fullName: 'Skill Approver', roleName: 'Skill Approver', codes: ['ai_hub_skill_package_upload', 'ai_hub_skill_package_approve'] },
 ];
 
 // Some deployments use singular/plural table names; resolve the live one (mirrors the
@@ -60,11 +60,11 @@ async function main(): Promise<void> {
 
       // Resolve skill permission ids by code.
       const permRows = (await m.query(
-        `SELECT id, code FROM ${permTable} WHERE code IN ('skill_upload','skill_approve') AND is_active = true AND deleted_at IS NULL`,
+        `SELECT id, code FROM ${permTable} WHERE code IN ('ai_hub_skill_package_upload','ai_hub_skill_package_approve') AND is_active = true AND deleted_at IS NULL`,
       )) as Array<{ id: number; code: string }>;
       const permId: Record<string, number> = {};
       for (const r of permRows) permId[r.code] = Number(r.id);
-      for (const code of ['skill_upload', 'skill_approve']) {
+      for (const code of ['ai_hub_skill_package_upload', 'ai_hub_skill_package_approve']) {
         if (!permId[code]) throw new Error(`Permission '${code}' not found in ${permTable} — run the skill-package migrations first.`);
       }
 

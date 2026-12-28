@@ -54,12 +54,12 @@ describe('StepScopeService', () => {
   });
 
   // Non-SO with upload at the program → every workstep.
-  it('non-SO with bp_program_upload at program → all worksteps', async () => {
+  it('non-SO with bp_program_upload_all at program → all worksteps', async () => {
     dsQuery.mockResolvedValueOnce([{ resource_type: 'bicc_department', resource_id: 1, role_id: 7 }]); // owner scope (no walk-up match queued → empty)
     dsQuery.mockResolvedValueOnce([]); // isInOwnedScope walk-up returns no match → false
 
     queryService.getAccessibleRecords.mockImplementation((_uid, _table, code) =>
-      Promise.resolve(code === 'bp_program_upload' ? [PROGRAM_ID] : []),
+      Promise.resolve(code === 'bp_program_upload_all' ? [PROGRAM_ID] : []),
     );
 
     const allowed = await service.resolveAllowedWorksteps(USER_ID, PROGRAM_ID);
@@ -179,9 +179,9 @@ describe('StepScopeService', () => {
       expect(queryService.getAccessibleRecords).not.toHaveBeenCalled();
     });
 
-    it('bp_program_upload (full) → every workstep, own:false', async () => {
+    it('bp_program_upload_all (full) → every workstep, own:false', async () => {
       jest.spyOn(ownerScope, 'isInOwnedScope').mockResolvedValue(false);
-      grantCodes('bp_program_upload');
+      grantCodes('bp_program_upload_all');
 
       const scopes = await service.resolveWorkstepScopes(USER_ID, PROGRAM_ID);
 
@@ -243,7 +243,7 @@ describe('StepScopeService', () => {
 
     it('upload + upload_recon on RECON_DATA → full-view wins (own:false)', async () => {
       jest.spyOn(ownerScope, 'isInOwnedScope').mockResolvedValue(false);
-      grantCodes('bp_program_upload', 'bp_program_upload_recon');
+      grantCodes('bp_program_upload_all', 'bp_program_upload_recon');
 
       const scopes = await service.resolveWorkstepScopes(USER_ID, PROGRAM_ID);
 
@@ -274,7 +274,7 @@ describe('StepScopeService', () => {
     it('upload on A + upload_recon on B keeps B own:true and does not widen from A', async () => {
       jest.spyOn(ownerScope, 'isInOwnedScope').mockResolvedValue(false);
       queryService.getAccessibleRecords.mockImplementation((_uid, _table, code) => {
-        if (code === 'bp_program_upload') return Promise.resolve([PROGRAM_ID + 1]);
+        if (code === 'bp_program_upload_all') return Promise.resolve([PROGRAM_ID + 1]);
         if (code === 'bp_program_upload_recon') return Promise.resolve([PROGRAM_ID]);
         return Promise.resolve([]);
       });
@@ -298,7 +298,7 @@ describe('StepScopeService', () => {
     });
 
     it('upload globally → all worksteps own:false', async () => {
-      queryService.getUserPermissions.mockResolvedValue(['bp_program_upload']);
+      queryService.getUserPermissions.mockResolvedValue(['bp_program_upload_all']);
 
       const scopes = await service.resolveGlobalWorkstepScopes(USER_ID);
 

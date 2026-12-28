@@ -1056,10 +1056,10 @@ export class DataAccessService {
   // ── Handover (transfer edit grant A → B) ─────────────────────────────────────
 
   /**
-   * Hand a record's edit (RUD) grant from user A to user B atomically. Because manage
+   * Hand a record's creator grant (CREATOR_ACTIONS) from user A to user B atomically. Because manage
    * authority is derived from the edit grant, transferring edit transfers grant-authority.
    * Third-party rules on the same record (incl. rules A previously created for others) are
-   * left intact — only A's own record-scoped RUD grant moves. All records move in a single
+   * left intact — only A's own record-scoped creator grant moves. All records move in a single
    * transaction (all-or-nothing).
    *
    * Auth: caller must be able to manage EVERY target record (canManageRecord folds
@@ -1126,9 +1126,9 @@ export class DataAccessService {
   }
 
   /**
-   * Grant `userId` the record-scoped RUD edit set on (mod, dataId) — a fresh creator-shaped
-   * grant (dedicated DataAccess + one UserDataAccess per RUD permission). Must run inside a
-   * transaction manager. No-op when the module has no RUD permissions.
+   * Grant `userId` the record-scoped creator set (CREATOR_ACTIONS) on (mod, dataId) — a fresh creator-shaped
+   * grant (dedicated DataAccess + one UserDataAccess per permission). Must run inside a
+   * transaction manager. No-op when the module has no such permissions.
    */
   private async grantEditToUser(
     manager: EntityManager,
@@ -1151,7 +1151,7 @@ export class DataAccessService {
   }
 
   /**
-   * Soft-delete `userId`'s record-scoped RUD grants on (moduleId, dataId), leaving every other
+   * Soft-delete `userId`'s record-scoped creator grants (CREATOR_ACTIONS) on (moduleId, dataId), leaving every other
    * subject's rules untouched. A rule left with no active junction is soft-deleted too
    * (mirrors removeLink). Must run inside a transaction manager.
    */

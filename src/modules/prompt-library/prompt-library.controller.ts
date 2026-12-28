@@ -103,7 +103,7 @@ export class PromptLibraryController {
   // Static path before GET reviews so it is never captured as a param. Approver-only.
   @ApiOperation({ summary: 'Distinct submitters of pending prompt versions (approver-only)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_approve')
+  @RequirePermission('ai_hub_prompt_library_approve')
   @Get('reviews/submitters')
   listReviewSubmitters() {
     return this.queryService.listReviewSubmitters();
@@ -112,7 +112,7 @@ export class PromptLibraryController {
   // GET /v1/prompt/reviews — pending versions queue. Approver-only (PermissionGuard).
   @ApiOperation({ summary: 'Review queue (approver-only pending versions)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_approve')
+  @RequirePermission('ai_hub_prompt_library_approve')
   @Get('reviews')
   listReviews(@Query() q: ReviewQueryDto) {
     return this.queryService.listReviews(q);
@@ -144,7 +144,7 @@ export class PromptLibraryController {
   // upload-only callers to submitter / package creator; approvers see any version.
   @ApiOperation({ summary: 'Get prompt diff (upload or approve; row-ownership in service)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_upload', 'prompt_approve')
+  @RequirePermission('ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve')
   @Get('versions/:vid/diff')
   getDiff(@Param('vid', ParseIntPipe) vid: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
@@ -161,11 +161,11 @@ export class PromptLibraryController {
     return this.uploadService.getMyPermissions(userId);
   }
 
-  // POST /v1/prompt/items — create new package from inline prompt text; requires prompt_upload.
+  // POST /v1/prompt/items — create new package from inline prompt text; requires ai_hub_prompt_library_upload.
   @ApiOperation({ summary: 'Create new prompt package (inline prompt_content)' })
   @Post('items')
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_upload')
+  @RequirePermission('ai_hub_prompt_library_upload')
   async createItem(@Body() dto: CreatePromptPackageDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
@@ -173,12 +173,12 @@ export class PromptLibraryController {
   }
 
   // PUT /v1/prompt/items/:id/versions — submit a new version (full-body replace);
-  // requires prompt_upload. Creates a pending version; the current active version keeps serving
+  // requires ai_hub_prompt_library_upload. Creates a pending version; the current active version keeps serving
   // until this one is approved (see uploadService.createVersion / approve).
   @ApiOperation({ summary: 'Submit new version of an existing prompt package (inline prompt_content)' })
   @Put('items/:id/versions')
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_upload')
+  @RequirePermission('ai_hub_prompt_library_upload')
   async createVersion(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreatePromptVersionDto,
@@ -196,7 +196,7 @@ export class PromptLibraryController {
   })
   @Put('versions/:vid')
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_upload', 'prompt_approve')
+  @RequirePermission('ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve')
   async editVersion(
     @Param('vid', ParseIntPipe) vid: number,
     @Body() dto: CreatePromptVersionDto,
@@ -207,22 +207,22 @@ export class PromptLibraryController {
     return this.uploadService.editVersion(vid, dto, userId);
   }
 
-  // POST /v1/prompt/versions/:vid/approve — requires prompt_approve.
+  // POST /v1/prompt/versions/:vid/approve — requires ai_hub_prompt_library_approve.
   @ApiOperation({ summary: 'Approve a pending prompt version (promotes to active)' })
   @Post('versions/:vid/approve')
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_approve')
+  @RequirePermission('ai_hub_prompt_library_approve')
   async approveVersion(@Param('vid', ParseIntPipe) vid: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
     return this.uploadService.approve(vid, userId);
   }
 
-  // POST /v1/prompt/versions/:vid/reject — requires prompt_approve; reason required in body.
+  // POST /v1/prompt/versions/:vid/reject — requires ai_hub_prompt_library_approve; reason required in body.
   @ApiOperation({ summary: 'Reject a pending prompt version (reason required)' })
   @Post('versions/:vid/reject')
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_approve')
+  @RequirePermission('ai_hub_prompt_library_approve')
   async rejectVersion(
     @Param('vid', ParseIntPipe) vid: number,
     @Body() dto: RejectPromptVersionDto,
@@ -233,12 +233,12 @@ export class PromptLibraryController {
     return this.uploadService.reject(vid, dto, userId);
   }
 
-  // PATCH /v1/prompt/items/:id/status — toggle active/inactive; prompt_upload or prompt_approve, then
+  // PATCH /v1/prompt/items/:id/status — toggle active/inactive; ai_hub_prompt_library_upload or ai_hub_prompt_library_approve, then
   // creator, supporter or SO (service).
   @ApiOperation({ summary: 'Toggle prompt package active/inactive status' })
   @Patch('items/:id/status')
   @UseGuards(PermissionGuard)
-  @RequirePermission('prompt_upload', 'prompt_approve')
+  @RequirePermission('ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve')
   async toggleStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: ToggleStatusDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');

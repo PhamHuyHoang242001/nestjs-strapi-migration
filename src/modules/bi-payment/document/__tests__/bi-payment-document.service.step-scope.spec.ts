@@ -137,7 +137,7 @@ describe('BiPaymentDocumentService.list — step-scoped', () => {
     dsQuery.mockResolvedValueOnce([{ resource_type: 'bicc_department', resource_id: 1, role_id: 7 }]);
     dsQuery.mockResolvedValueOnce([]); // isInOwnedScope false
     queryService.getAccessibleRecords.mockImplementation((_u, _t, code) =>
-      Promise.resolve(code === 'bp_program_upload' ? [PROGRAM_ID] : []),
+      Promise.resolve(code === 'bp_program_upload_all' ? [PROGRAM_ID] : []),
     );
 
     await service.list(PROGRAM_ID, query(), USER_ID, sortParams, pagination);
@@ -239,7 +239,7 @@ describe('BiPaymentDocumentService.list — step-scoped', () => {
     dsQuery.mockResolvedValueOnce([{ resource_type: 'bicc_department', resource_id: 1, role_id: 7 }]);
     dsQuery.mockResolvedValueOnce([]);
     queryService.getAccessibleRecords.mockImplementation((_u, _t, code) =>
-      Promise.resolve(code === 'bp_program_upload' ? [PROGRAM_ID] : []),
+      Promise.resolve(code === 'bp_program_upload_all' ? [PROGRAM_ID] : []),
     );
 
     await service.list(

@@ -76,7 +76,7 @@ export class CoworkerUploadService {
       !canBumpPackage({
         userId,
         createdBy,
-        hasUpload: codes.includes('coworker_upload'),
+        hasUpload: codes.includes('ai_hub_coworker_upload'),
         supporterIds,
       })
     ) {
@@ -446,8 +446,8 @@ export class CoworkerUploadService {
   async getMyPermissions(userId: number) {
     const codes = await this.permissionQuery.getUserPermissions(userId);
     return {
-      canUpload: codes.includes('coworker_upload'),
-      canApprove: codes.includes('coworker_approve'),
+      canUpload: codes.includes('ai_hub_coworker_upload'),
+      canApprove: codes.includes('ai_hub_coworker_approve'),
       isWorkspaceSO: await this.isCoworkerSo(userId),
     };
   }

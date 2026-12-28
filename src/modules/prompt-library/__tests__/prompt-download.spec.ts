@@ -81,7 +81,7 @@ describe('PromptLibraryQueryService.resolveActiveForExport', () => {
   });
 
   it('approver without owner/support/SO cannot export an inactive package', async () => {
-    permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+    permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
     packageRepo.findOne.mockResolvedValue(makePackage({ status: PromptPackageStatus.INACTIVE }));
     await expect(service.resolveActiveForExport(PACKAGE_ID, OTHER_ID)).rejects.toBeInstanceOf(NotFoundException);
   });

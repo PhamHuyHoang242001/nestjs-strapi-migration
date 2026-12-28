@@ -315,7 +315,7 @@ export class CoworkerQueryService {
     if (!pkg) throw new NotFoundException('Coworker package not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canUpload = codes.includes('coworker_upload');
+    const canUpload = codes.includes('ai_hub_coworker_upload');
     const isOwner = pkg.created_by === userId;
     const isSo = await this.isCoworkerSo(userId);
     const supporterRows = await this.metaRead.getSupportersByPackageIds('coworker', [pkg.id]);
@@ -427,7 +427,7 @@ export class CoworkerQueryService {
     const total = Number(countRows[0]?.total ?? 0);
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canUpload = codes.includes('coworker_upload');
+    const canUpload = codes.includes('ai_hub_coworker_upload');
 
     const limitIdx = rowParams.push(pageSize);
     const offsetIdx = rowParams.push((page - 1) * pageSize);
@@ -531,7 +531,7 @@ export class CoworkerQueryService {
     if (!pkg) throw new NotFoundException('Coworker package not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canApprove = codes.includes('coworker_approve');
+    const canApprove = codes.includes('ai_hub_coworker_approve');
     const canAccess = canAccessAiHubVersion({
       userId,
       submittedBy: version.submitted_by,
@@ -577,7 +577,7 @@ export class CoworkerQueryService {
       };
     }
     const models = await this.loadModelsByIds([version.model_id]);
-    const isUpdate = await this.resolveIsUpdate(pkg.id, version, codes.includes('coworker_upload'));
+    const isUpdate = await this.resolveIsUpdate(pkg.id, version, codes.includes('ai_hub_coworker_upload'));
     return {
       package: {
         id: pkg.id,
@@ -612,7 +612,7 @@ export class CoworkerQueryService {
     if (!version) throw new NotFoundException('Coworker version not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canApprove = codes.includes('coworker_approve');
+    const canApprove = codes.includes('ai_hub_coworker_approve');
     const pkg = await this.packageRepo.findOne({
       where: { id: version.coworker_package_id },
     });
@@ -630,7 +630,7 @@ export class CoworkerQueryService {
     const baseVersionId = pkg?.active_version_id && pkg.active_version_id !== versionId ? pkg.active_version_id : null;
 
     const emailMap = await this.resolveEmails([version.submitted_by]);
-    const isUpdate = pkg ? await this.resolveIsUpdate(pkg.id, version, codes.includes('coworker_upload')) : false;
+    const isUpdate = pkg ? await this.resolveIsUpdate(pkg.id, version, codes.includes('ai_hub_coworker_upload')) : false;
     const channels = await this.loadChannelsByVersionIds([version.id, baseVersionId]);
     const models = await this.loadModelsByIds([version.model_id]);
 

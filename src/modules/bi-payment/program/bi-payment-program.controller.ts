@@ -90,8 +90,8 @@ export class BiPaymentProgramController {
   // PATCH /bi-payment/program/:id — Strapi updateProgram (PATCH, không PUT).
   @ApiOperation({ summary: 'Update BI Payment program' })
   @Patch(':id')
-  @RequirePermission('bp_program_edit')
-  @RequireDataAccess(TABLE, 'bp_program_edit')
+  @RequirePermission('bp_program_update')
+  @RequireDataAccess(TABLE, 'bp_program_update')
   update(@Param('id') id: number, @Body() body: UpdateBiPaymentProgramDto, @Req() req: RequestWithInfo) {
     return this.service.update(+id, body, req.info?.dataScope ?? null);
   }

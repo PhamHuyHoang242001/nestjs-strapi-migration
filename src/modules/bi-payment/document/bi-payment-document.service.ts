@@ -21,7 +21,7 @@ import { StepScopeService, WorkstepScope } from '../common/step-scope.service';
 import type { DataScope } from '@common/authorization/types/data-scope.types';
 
 const PROGRAM_TABLE = 'bi_payment_programs';
-const UPLOAD_CODE = 'bp_program_upload';
+const UPLOAD_CODE = 'bp_program_upload_all';
 const RECON_UPLOAD_CODE = 'bp_program_upload_recon';
 const APPROVE_CODE = 'bp_program_approve';
 

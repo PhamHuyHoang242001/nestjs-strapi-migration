@@ -35,7 +35,7 @@ export class BiPaymentCategoryController {
   @ApiOperation({ summary: 'Create category' })
   @Post()
   @HttpCode(200)
-  @RequirePermission('bp_project_create', 'bp_project_edit')
+  @RequirePermission('bp_project_create', 'bp_project_update')
   create(@Body() dto: CreateBiPaymentCategoryDto) {
     return this.service.create(dto);
   }
@@ -43,7 +43,7 @@ export class BiPaymentCategoryController {
   // DELETE /bi-payment/category/:id — Strapi deleteCategory.
   @ApiOperation({ summary: 'Delete category (soft delete)' })
   @Delete(':id')
-  @RequirePermission('bp_project_create', 'bp_project_edit')
+  @RequirePermission('bp_project_create', 'bp_project_update')
   delete(@Param('id') id: number) {
     return this.service.delete(+id);
   }
@@ -51,7 +51,7 @@ export class BiPaymentCategoryController {
   // DELETE /bi-payment/category/delete-many?ids=1,2,3 — Strapi deleteManyCategory (query ids).
   @ApiOperation({ summary: 'Delete many categories' })
   @Delete('delete-many')
-  @RequirePermission('bp_project_create', 'bp_project_edit')
+  @RequirePermission('bp_project_create', 'bp_project_update')
   deleteMany(@Query('ids') ids: string) {
     return this.service.deleteMany(ids);
   }

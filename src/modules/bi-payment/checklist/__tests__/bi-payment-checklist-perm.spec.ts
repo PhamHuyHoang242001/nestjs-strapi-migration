@@ -11,12 +11,12 @@ describe('BiPaymentChecklistController perm mapping', () => {
     Reflect.getMetadata(DATA_ACCESS_META_KEY, BiPaymentChecklistController.prototype[prop]);
 
   it('list opens with view while preserving upload-only backward compatibility', () =>
-    expect(getPerm('list')).toEqual(['bp_program_view', 'bp_program_upload']));
+    expect(getPerm('list')).toEqual(['bp_program_view', 'bp_program_upload_all']));
   it('list resolves content capability in the service instead of one-code data-access metadata', () =>
     expect(getDataAccess('list')).toBeUndefined());
-  it('create gắn bp_program_upload', () => expect(getPerm('create')).toEqual(['bp_program_upload']));
-  it('update gắn bp_program_upload', () => expect(getPerm('update')).toEqual(['bp_program_upload']));
-  it('delete gắn bp_program_upload', () => expect(getPerm('delete')).toEqual(['bp_program_upload']));
+  it('create gắn bp_program_upload_all', () => expect(getPerm('create')).toEqual(['bp_program_upload_all']));
+  it('update gắn bp_program_upload_all', () => expect(getPerm('update')).toEqual(['bp_program_upload_all']));
+  it('delete gắn bp_program_upload_all', () => expect(getPerm('delete')).toEqual(['bp_program_upload_all']));
   it('approve gắn bp_program_approve', () => expect(getPerm('approve')).toEqual(['bp_program_approve']));
 });
 
@@ -33,7 +33,7 @@ describe('BiPaymentChecklistService program scope', () => {
     const service = new (BiPaymentChecklistService as any)(checklistRepo, {}, stepScope);
 
     await expect((service as any).list(7, null, 5, { isAdmin: false })).resolves.toEqual([]);
-    expect(stepScope.hasProgramCapability).toHaveBeenCalledWith(5, 7, 'bp_program_upload');
+    expect(stepScope.hasProgramCapability).toHaveBeenCalledWith(5, 7, 'bp_program_upload_all');
     expect(checklistRepo.createQueryBuilder).not.toHaveBeenCalled();
   });
 

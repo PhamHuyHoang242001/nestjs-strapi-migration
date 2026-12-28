@@ -41,7 +41,7 @@ const ACCOUNTS: AccountSpec[] = [
     username: 'dh_dept_admin',
     email: 'dh.dept.admin@vpbank.com.vn',
     roleName: 'DH Department Admin',
-    codes: ['dh_department_view', 'dh_department_create', 'dh_department_update', 'dh_department_delete'],
+    codes: ['config_dh_department_config_view', 'config_dh_department_config_create', 'config_dh_department_config_edit', 'config_dh_department_config_delete'],
   },
   { username: 'dh_no_role', email: 'dh.no.role@vpbank.com.vn', roleName: '', codes: [] },
 ];

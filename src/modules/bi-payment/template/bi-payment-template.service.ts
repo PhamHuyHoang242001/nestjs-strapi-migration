@@ -26,7 +26,7 @@ type AdminFlag = { isAdmin: boolean };
 const PROGRAM_TABLE = 'bi_payment_programs';
 const CREATE_CODE = 'bp_template_create';
 const DELETE_CODE = 'bp_template_delete';
-const UPLOAD_CODE = 'bp_program_upload';
+const UPLOAD_CODE = 'bp_program_upload_all';
 const RECON_UPLOAD_CODE = 'bp_program_upload_recon';
 
 // workstep_type values allowed per program.version (Strapi validationCreateTemplate).

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 // One-off, idempotent seeder for THREE Coworker test accounts (view / upload / approve).
-// Approver is granted coworker_approve ONLY — no coworker_upload (plan 261009).
+// Approver is granted ai_hub_coworker_approve ONLY — no ai_hub_coworker_upload (plan 261009).
 // Run:  npx ts-node -r tsconfig-paths/register src/scripts/seed-coworker-test-users.ts
 
 import { DataSource, EntityManager } from 'typeorm';
@@ -30,14 +30,14 @@ const ACCOUNTS: AccountSpec[] = [
     email: 'coworker.uploader@vpbank.com.vn',
     fullName: 'Coworker Uploader',
     roleName: 'Coworker Uploader',
-    codes: ['coworker_upload'],
+    codes: ['ai_hub_coworker_upload'],
   },
   {
     username: 'coworker_approver',
     email: 'coworker.approver@vpbank.com.vn',
     fullName: 'Coworker Approver',
     roleName: 'Coworker Approver',
-    codes: ['coworker_approve'],
+    codes: ['ai_hub_coworker_approve'],
   },
 ];
 
@@ -70,11 +70,11 @@ async function main(): Promise<void> {
       const rolePermTable = await resolveTable(m, ['roles_permissions', 'role_permissions']);
 
       const permRows = await m.query(
-        `SELECT id, code FROM ${permTable} WHERE code IN ('coworker_upload','coworker_approve') AND is_active = true AND deleted_at IS NULL`,
+        `SELECT id, code FROM ${permTable} WHERE code IN ('ai_hub_coworker_upload','ai_hub_coworker_approve') AND is_active = true AND deleted_at IS NULL`,
       );
       const permId: Record<string, number> = {};
       for (const r of permRows) permId[r.code] = Number(r.id);
-      for (const code of ['coworker_upload', 'coworker_approve']) {
+      for (const code of ['ai_hub_coworker_upload', 'ai_hub_coworker_approve']) {
         if (!permId[code]) {
           throw new Error(`Permission '${code}' not found in ${permTable} — run coworker migrations first.`);
         }

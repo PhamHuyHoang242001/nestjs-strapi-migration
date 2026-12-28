@@ -61,8 +61,8 @@
       unused 3-code sketch.
     </p>
     <p>
-      Tách <code>skill_upload</code> thành <strong>3 code</strong>:
-      <code>skill_create</code>, <code>skill_edit</code>, <code>skill_approve</code>. Không có
+      Tách <code>ai_hub_skill_package_upload</code> thành <strong>3 code</strong>:
+      <code>skill_create</code>, <code>skill_edit</code>, <code>ai_hub_skill_package_approve</code>. Không có
       <code>skill_view</code> / <code>skill_delete</code>.
     </p>
     <p>
@@ -77,7 +77,7 @@ flowchart TB
   subgraph codes["3 code"]
     C[skill_create]
     E[skill_edit]
-    A[skill_approve]
+    A[ai_hub_skill_package_approve]
   end
 
   subgraph roles["Role"]
@@ -122,7 +122,7 @@ flowchart TB
         </tr>
         <tr>
           <td>Skill Approver</td>
-          <td><code>skill_approve</code> (không create, không edit)</td>
+          <td><code>ai_hub_skill_package_approve</code> (không create, không edit)</td>
           <td>Hàng chờ, approve/reject, ẩn/hiện, xem inactive. <strong>Không</strong> sửa pending, không bump skill người khác</td>
         </tr>
       </tbody>
@@ -137,14 +137,14 @@ flowchart TB
 flowchart TB
   subgraph read["GET - Bearer"]
     L[GET /items] --> L1[Active: moi login]
-    L --> L2[inactive: skill_approve]
+    L --> L2[inactive: ai_hub_skill_package_approve]
     D[GET /items/:id] --> D1[Active: moi login]
     D --> D2[Inactive: nguoi tao package hoac approve]
     DL[GET download / preview] --> Same[Cung rule inactive nhu detail]
     V[GET /versions] --> V1[Chi version minh submit hoac package minh tao]
     VD[GET /versions/:vid] --> VD1[Submitter / nguoi tao package / approve]
     DF[GET /versions/:vid/diff] --> DF1[Guard edit OR approve. Service: owner / submitter / approve]
-    RV[GET /reviews] --> RV1[Guard skill_approve]
+    RV[GET /reviews] --> RV1[Guard ai_hub_skill_package_approve]
   end
     </pre>
 
@@ -157,8 +157,8 @@ flowchart TB
     U --> UO[Service: nguoi tao package. 409 neu dang pending]
     UV[PUT /versions/:vid] --> UVE[Guard skill_edit]
     UV --> UVS[Service: rejected + newest + submitter hoac nguoi tao package]
-    AP[POST approve / reject] --> AA[Guard skill_approve]
-    ST[PATCH /items/:id/status] --> SA[Guard skill_approve]
+    AP[POST approve / reject] --> AA[Guard ai_hub_skill_package_approve]
+    ST[PATCH /items/:id/status] --> SA[Guard ai_hub_skill_package_approve]
     OW[PATCH /items/:id/owner] --> O1[Author tu chi dinh / manager / SO gan]
   end
     </pre>
@@ -200,13 +200,13 @@ flowchart TB
         <tr>
           <td>Approve / reject</td>
           <td><code>POST .../approve</code>, <code>.../reject</code></td>
-          <td><code>skill_approve</code></td>
+          <td><code>ai_hub_skill_package_approve</code></td>
           <td>Chỉ version pending</td>
         </tr>
         <tr>
           <td>Ẩn/hiện package</td>
           <td><code>PATCH /items/:id/status</code></td>
-          <td><code>skill_approve</code></td>
+          <td><code>ai_hub_skill_package_approve</code></td>
           <td><code>active</code> / <code>inactive</code></td>
         </tr>
         <tr>

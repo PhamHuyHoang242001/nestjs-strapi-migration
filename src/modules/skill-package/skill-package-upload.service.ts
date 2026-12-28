@@ -72,7 +72,7 @@ export class SkillPackageUploadService {
       !canBumpPackage({
         userId,
         createdBy,
-        hasUpload: codes.includes('skill_upload'),
+        hasUpload: codes.includes('ai_hub_skill_package_upload'),
         supporterIds,
       })
     ) {
@@ -166,7 +166,7 @@ export class SkillPackageUploadService {
 
     // Ownership guard FIRST — before any disk I/O / SSRF-guarded fetch, so an unauthorized caller
     // cannot force a server-side download of an attacker-influenced URL. PermissionGuard already
-    // guarantees skill_upload; this adds only the ownership delta: an approver may bump any package,
+    // guarantees ai_hub_skill_package_upload; this adds only the ownership delta: an approver may bump any package,
     // an uploader only their own.
     await this.assertCanBump(userId, pkg.created_by, packageId);
 
@@ -514,8 +514,8 @@ export class SkillPackageUploadService {
   async getMyPermissions(userId: number) {
     const codes = await this.permissionQuery.getUserPermissions(userId);
     return {
-      canUpload: codes.includes('skill_upload'),
-      canApprove: codes.includes('skill_approve'),
+      canUpload: codes.includes('ai_hub_skill_package_upload'),
+      canApprove: codes.includes('ai_hub_skill_package_approve'),
       isWorkspaceSO: await this.isSkillSo(userId),
     };
   }

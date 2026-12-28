@@ -7,7 +7,20 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager, In, IsNull } from 'typeorm';
 
 /** Actions to grant the record creator (intersected with module's actual permissions) */
-export const CREATOR_ACTIONS = ['read', 'update', 'delete'];
+export const CREATOR_ACTIONS = [
+  'read',
+  'update',
+  'delete',
+  'download',
+  'copy',
+  'active',
+  'view_document',
+  'create_template',
+  'delete_template',
+  'approve_checklist',
+  'upload_all',
+  'create_program',
+];
 
 @Injectable()
 export class CreatorAccessGrantService {
@@ -16,9 +29,9 @@ export class CreatorAccessGrantService {
   constructor(private readonly permissionCache: PermissionCacheService) {}
 
   /**
-   * Auto-grant the record creator RUD data-access on the newly created record.
+   * Auto-grant the record creator the CREATOR_ACTIONS data-access on the newly created record.
    * Must be called inside the caller's transaction (pass the transaction EntityManager).
-   * No-op when module has no matching RUD permissions.
+   * No-op when module has no matching permissions.
    *
    * Returns true if rows were created (caller should invalidate cache AFTER commit).
    */
@@ -41,7 +54,7 @@ export class CreatorAccessGrantService {
       return false;
     }
 
-    // Find RUD permissions available for this module
+    // Find creator permissions available for this module
     const permissions = await manager.find(Permission, {
       where: {
         module_id: mod.id,

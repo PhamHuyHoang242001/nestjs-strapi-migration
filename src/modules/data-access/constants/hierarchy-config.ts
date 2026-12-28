@@ -160,7 +160,7 @@ export const ROOT_OWNER_CONFIG: Record<string, RootOwnerEntry> = {
   ma_tool_workspaces: { resourceType: 'workspace' },
   // Whole-table SO: role owns ALL reports via a sentinel resource_owners row.
   // Registered here so owner_assignments accepts the type and SO members receive
-  // ma_tool_report_view as an implied verb (module-path derivation). See OWNER_ALL_TABLES.
+  // perm_report_view as an implied verb (module-path derivation). See OWNER_ALL_TABLES.
   ma_tool_cstb_rpt_properties: { resourceType: 'ma_tool_report' },
   skill_packages: { resourceType: 'ai_hub_skill' },
   prompt_packages: { resourceType: 'ai_hub_prompt' },

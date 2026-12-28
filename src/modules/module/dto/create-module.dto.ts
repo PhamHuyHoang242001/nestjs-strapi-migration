@@ -11,6 +11,12 @@ export class CreateModuleDto {
   @MaxLength(255)
   name: string;
 
+  @ApiProperty({ required: false, description: 'Stable identifier used by the permission seed' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  code: string;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()

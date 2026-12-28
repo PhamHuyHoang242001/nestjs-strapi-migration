@@ -321,7 +321,7 @@ describe('PromptLibraryUploadService', () => {
 
     it('sets old_version=latest approved, version_no=placeholder (=old_version) inline in one tx', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -365,7 +365,7 @@ describe('PromptLibraryUploadService', () => {
 
     it('catches PG 23505 unique-violation → ConflictException (409)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       // Simulate PG unique-violation error from the partial-unique pending index.
       const pgError = new QueryFailedError('INSERT', [], new Error('dup key'));
@@ -377,7 +377,7 @@ describe('PromptLibraryUploadService', () => {
 
     it('existing pending version → ConflictException before avatar validation or transaction', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       versionRepo.findOne.mockResolvedValue({ id: VERSION_ID, state: PromptVersionState.PENDING });
 
       const request = service.createVersion(
@@ -402,7 +402,7 @@ describe('PromptLibraryUploadService', () => {
 
     it('other DB errors are re-thrown unchanged', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const pgError = new QueryFailedError('INSERT', [], new Error('connection lost'));
       (pgError as any).code = '57014'; // some other error
@@ -419,7 +419,7 @@ describe('PromptLibraryUploadService', () => {
 
     it('non-owner non-approver → ForbiddenException (guard before avatar validation)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']); // no prompt_approve
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']); // no ai_hub_prompt_library_approve
 
       await expect(
         service.createVersion(PACKAGE_ID, { ...dto, avatar_url: '/uploads/av.png' } as any, USER_ID),
@@ -429,9 +429,9 @@ describe('PromptLibraryUploadService', () => {
       expect(avatarUrl.assertStrapiUrl).not.toHaveBeenCalled();
     });
 
-    it('owner with prompt_upload (no approve) → allowed', async () => {
+    it('owner with ai_hub_prompt_library_upload (no approve) → allowed', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -456,7 +456,7 @@ describe('PromptLibraryUploadService', () => {
 
     it('no approved version yet (resubmit after reject): old_version=null, version_no falls back to 1', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -480,15 +480,15 @@ describe('PromptLibraryUploadService', () => {
       expect(versionRow.version_no).toBe(1);
     });
 
-    it('non-owner with prompt_approve (approver) → ForbiddenException', async () => {
+    it('non-owner with ai_hub_prompt_library_approve (approver) → ForbiddenException', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       await expect(service.createVersion(PACKAGE_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('non-owner supporter with prompt_upload → allowed', async () => {
+    it('non-owner supporter with ai_hub_prompt_library_upload → allowed', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       itemMeta.listSupporterIds.mockResolvedValue([USER_ID]);
 
       const saved: any[] = [];
@@ -513,7 +513,7 @@ describe('PromptLibraryUploadService', () => {
 
     it('owner + approver → allowed (both conditions satisfied)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload', 'prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -578,7 +578,7 @@ describe('PromptLibraryUploadService', () => {
         is_deleted: false,
         created_by: opts?.createdBy ?? USER_ID,
       });
-      permissionQuery.getUserPermissions.mockResolvedValue(opts?.codes ?? ['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(opts?.codes ?? ['ai_hub_prompt_library_upload']);
     }
 
     it('resubmits latest rejected in place and returns to pending', async () => {
@@ -621,13 +621,13 @@ describe('PromptLibraryUploadService', () => {
       stubLookups({
         submittedBy: OTHER_USER_ID,
         createdBy: OTHER_USER_ID,
-        codes: ['prompt_upload', 'prompt_approve'],
+        codes: ['ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve'],
       });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('package supporter with prompt_upload may resubmit latest rejected', async () => {
-      stubLookups({ submittedBy: OTHER_USER_ID, createdBy: OTHER_USER_ID, codes: ['prompt_upload'] });
+    it('package supporter with ai_hub_prompt_library_upload may resubmit latest rejected', async () => {
+      stubLookups({ submittedBy: OTHER_USER_ID, createdBy: OTHER_USER_ID, codes: ['ai_hub_prompt_library_upload'] });
       itemMeta.listSupporterIds.mockResolvedValue([USER_ID]);
       dataSource.transaction = jest.fn(async (cb: any) => {
         const manager = {
@@ -653,8 +653,8 @@ describe('PromptLibraryUploadService', () => {
       expect(result.version).toEqual({ id: VERSION_ID, version_no: 1 });
     });
 
-    it('submitter without prompt_upload → ForbiddenException', async () => {
-      stubLookups({ codes: ['prompt_approve'] });
+    it('submitter without ai_hub_prompt_library_upload → ForbiddenException', async () => {
+      stubLookups({ codes: ['ai_hub_prompt_library_approve'] });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
@@ -663,7 +663,7 @@ describe('PromptLibraryUploadService', () => {
         state: PromptVersionState.PENDING,
         submittedBy: OTHER_USER_ID,
         createdBy: OTHER_USER_ID,
-        codes: ['prompt_approve'],
+        codes: ['ai_hub_prompt_library_approve'],
       });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
@@ -720,7 +720,7 @@ describe('PromptLibraryUploadService', () => {
       const pkg: any = { id: PACKAGE_ID, status: PromptPackageStatus.ACTIVE, is_deleted: false, created_by: USER_ID };
       packageRepo.findOne = jest.fn().mockResolvedValue(pkg);
       packageRepo.save = jest.fn(async (p: any) => p);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const result = await service.toggleStatus(PACKAGE_ID, { status: PromptPackageStatus.INACTIVE } as any, USER_ID);
 
@@ -753,14 +753,14 @@ describe('PromptLibraryUploadService', () => {
 
   // ---- getMyPermissions ----
   describe('getMyPermissions', () => {
-    it('returns canUpload=true when prompt_upload held', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+    it('returns canUpload=true when ai_hub_prompt_library_upload held', async () => {
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       const result = await service.getMyPermissions(USER_ID);
       expect(result).toEqual({ canUpload: true, canApprove: false, isWorkspaceSO: false });
     });
 
-    it('returns canApprove=true when prompt_approve held', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+    it('returns canApprove=true when ai_hub_prompt_library_approve held', async () => {
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       const result = await service.getMyPermissions(USER_ID);
       expect(result).toEqual({ canUpload: false, canApprove: true, isWorkspaceSO: false });
     });

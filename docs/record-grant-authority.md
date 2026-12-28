@@ -16,8 +16,10 @@ editOnRecord = getAccessibleRecords(user, table, EDIT_CODE).includes(record)
 EDIT_CODE     = the module's permission with action = 'update'
 ```
 
-`CreatorAccessGrantService` already grants a new record's creator the RUD set
-(`read`/`update`/`delete`) as a record-scoped `data_access` grant, so the creator holds the
+`CreatorAccessGrantService` already grants a new record's creator the
+`CREATOR_ACTIONS` set (view, edit, delete, download, and for BI Payment `create_program`,
+`create_template`, `delete_template`, `approve_checklist`, `upload_all`; only the actions the
+record's own module has in the permission seed) as a record-scoped `data_access` grant, so the creator holds the
 edit permission on their record through the existing mechanism — nothing extra is granted.
 
 ## Per-API gate
@@ -48,9 +50,9 @@ handover, cache is invalidated for both users and by table after commit.
 
 ## Handover
 
-`handover` moves the creator-shaped RUD grant from user A to user B atomically (one
+`handover` moves the creator-shaped grant (`CREATOR_ACTIONS`) from user A to user B atomically (one
 transaction, all-or-nothing across records). Third-party rules on the same records — including
-rules A previously created for others — are left intact; only A's own record-scoped RUD grant
+rules A previously created for others — are left intact; only A's own record-scoped creator grant
 moves. Because manage authority is derived from the edit grant, moving edit moves the authority.
 
 ## Extending to another table/service (exemplar: descriptive `bi_hub_reports`)
@@ -60,7 +62,7 @@ The gate + handover are config-driven, so extending to a new table is mostly con
 1. **Add the table to `MANAGE_ENABLED_MODULES`** in `hierarchy-config.ts` (it is already a
    `RULE_TARGET_TABLES` member for `bi_hub_reports`).
 2. **Ensure a create-flow exists that calls `CreatorAccessGrantService.grantCreatorAccess`** so
-   each new record's creator receives the RUD edit grant (the derivation source). This requires
+   each new record's creator receives the creator grant (the derivation source). This requires
    the target to have a creator/owner column and a create service that records it.
 3. **No core code changes** — the gate (`ManageAuthorityService.canManageRecord`), list/browser
    scoping, and handover already resolve the edit permission (`action='update'`) per module

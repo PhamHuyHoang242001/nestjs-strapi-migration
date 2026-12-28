@@ -1,3 +1,4 @@
+import { PermissionGuard, RequirePermission } from '@common/authorization';
 import { BearerGuard, IsMaintenanceGuard } from '@common/guards';
 import { ServiceTokenGuard } from '@common/guards/service-token.guard';
 import { RequestWithInfo } from '@common/types/request-with-info';
@@ -14,6 +15,9 @@ import {
   UpdateDataSelfServeRequestDto,
   ValidateDataSelfServeFileDto,
 } from './dto/data-self-serve.dto';
+
+// EDAPORTAL_TRACUULICHTRANO (repayment schedule) is the only request group today, so every write needs its code.
+const CREATE_REQUEST = 'repayment_schedule_create';
 
 @Controller()
 @ApiTags('data-self-serve')
@@ -76,21 +80,24 @@ export class DataSelfServeController {
 
   @Post('data-self-serve')
   @ApiBearerAuth()
-  @UseGuards(BearerGuard, IsMaintenanceGuard)
+  @UseGuards(BearerGuard, IsMaintenanceGuard, PermissionGuard)
+  @RequirePermission(CREATE_REQUEST)
   create(@Body() body: CreateDataSelfServeRequestDto, @Req() req: RequestWithInfo) {
     return this.service.create(body, req.info.user);
   }
 
   @Post('data-self-serve/validate')
   @ApiBearerAuth()
-  @UseGuards(BearerGuard, IsMaintenanceGuard)
+  @UseGuards(BearerGuard, IsMaintenanceGuard, PermissionGuard)
+  @RequirePermission(CREATE_REQUEST)
   validateFileInput(@Body() body: ValidateDataSelfServeFileDto, @Req() req: RequestWithInfo) {
     return this.service.validateFileInput(body, req.info.user);
   }
 
   @Post('data-self-serve/submit-request/:id')
   @ApiBearerAuth()
-  @UseGuards(BearerGuard, IsMaintenanceGuard)
+  @UseGuards(BearerGuard, IsMaintenanceGuard, PermissionGuard)
+  @RequirePermission(CREATE_REQUEST)
   submitRequestToDpc(
     @Param('id') id: string,
     @Body() body: SubmitDataSelfServeRequestDto,

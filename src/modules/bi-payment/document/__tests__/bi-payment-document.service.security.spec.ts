@@ -233,7 +233,7 @@ describe('BiPaymentDocumentService security', () => {
     expect(out).toEqual({ success: 1, error: 1, idsSuccess: [1], idsError: [2] });
   });
 
-  it('merge rejects users without bp_program_upload even if recon access exists', async () => {
+  it('merge rejects users without bp_program_upload_all even if recon access exists', async () => {
     templateRepo.findOne.mockResolvedValue({ id: 7, bi_payment_program_id: PROGRAM_ID });
     jest
       .spyOn(stepScope, 'hasProgramCapability')
@@ -256,7 +256,7 @@ describe('BiPaymentDocumentService security', () => {
     const capability = jest.spyOn(stepScope, 'hasProgramCapability').mockResolvedValue(true);
 
     await expect(service.getMergeStatus(99, { isAdmin: false }, USER_ID)).resolves.toMatchObject({ id: 99 });
-    expect(capability).toHaveBeenCalledWith(USER_ID, PROGRAM_ID, 'bp_program_upload');
+    expect(capability).toHaveBeenCalledWith(USER_ID, PROGRAM_ID, 'bp_program_upload_all');
   });
 
   it('does not advertise status updates for another uploader document when no valid transition is allowed', async () => {
@@ -265,7 +265,7 @@ describe('BiPaymentDocumentService security', () => {
       .mockResolvedValue(new Map([[MaToolWorkstepType.RECON_DATA, { own: false }]]) as any);
     jest
       .spyOn(stepScope, 'hasProgramCapability')
-      .mockImplementation(async (_u, _p, code) => code === 'bp_program_upload');
+      .mockImplementation(async (_u, _p, code) => code === 'bp_program_upload_all');
     docRepo.createQueryBuilder = jest.fn().mockImplementation(() => {
       const qb = makeQueryBuilder();
       qb.getOne = jest.fn().mockResolvedValue(otherReconDoc());

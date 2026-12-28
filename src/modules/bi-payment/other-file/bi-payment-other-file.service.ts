@@ -9,7 +9,7 @@ import type { DataScope } from '@common/authorization/types/data-scope.types';
 import { StepScopeService } from '../common/step-scope.service';
 
 const PROGRAM_TABLE = 'bi_payment_programs';
-const UPLOAD_CODE = 'bp_program_upload';
+const UPLOAD_CODE = 'bp_program_upload_all';
 type AdminFlag = { isAdmin: boolean };
 
 // Other-file = file đính kèm checklist. Record-scope = subtree checklist→program→project.

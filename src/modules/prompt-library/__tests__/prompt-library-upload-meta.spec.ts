@@ -75,7 +75,7 @@ function makeHarness(overrides: { itemMeta?: Record<string, jest.Mock> } = {}) {
   };
   const versionRepo = { findOne: jest.fn().mockResolvedValue(null), save: jest.fn() };
   const avatarUrl = { assertStrapiUrl: jest.fn() };
-  const permissionQuery = { getUserPermissions: jest.fn().mockResolvedValue(['prompt_upload']) };
+  const permissionQuery = { getUserPermissions: jest.fn().mockResolvedValue(['ai_hub_prompt_library_upload']) };
 
   const service = new PromptLibraryUploadService(
     packageRepo as never,

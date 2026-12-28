@@ -73,7 +73,7 @@ export class ApiCatalogUploadService {
       !canBumpPackage({
         userId,
         createdBy,
-        hasUpload: codes.includes('api_upload'),
+        hasUpload: codes.includes('ai_hub_api_catalog_upload'),
         supporterIds,
       })
     ) {
@@ -162,7 +162,7 @@ export class ApiCatalogUploadService {
     const pkg = await this.packageRepo.findOne({ where: { id: packageId, is_deleted: false } });
     if (!pkg) throw new NotFoundException('API package not found');
 
-    // Ownership guard: PermissionGuard already guarantees api_upload; this adds only the
+    // Ownership guard: PermissionGuard already guarantees ai_hub_api_catalog_upload; this adds only the
     // ownership delta: an approver may bump any package, an uploader only their own.
     await this.assertCanBump(userId, pkg.created_by, packageId);
 
@@ -496,8 +496,8 @@ export class ApiCatalogUploadService {
   async getMyPermissions(userId: number) {
     const codes = await this.permissionQuery.getUserPermissions(userId);
     return {
-      canUpload: codes.includes('api_upload'),
-      canApprove: codes.includes('api_approve'),
+      canUpload: codes.includes('ai_hub_api_catalog_upload'),
+      canApprove: codes.includes('ai_hub_api_catalog_approve'),
       isWorkspaceSO: await this.isApiSo(userId),
     };
   }

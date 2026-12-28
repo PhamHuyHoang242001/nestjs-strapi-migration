@@ -76,7 +76,7 @@ describe('SkillPackageQueryService.resolveActiveZip', () => {
   });
 
   it('approver without owner/support/SO cannot download an inactive package', async () => {
-    permissionQuery.getUserPermissions.mockResolvedValue(['skill_approve']);
+    permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_approve']);
     packageRepo.findOne.mockResolvedValue(makePackage({ status: SkillPackageStatus.INACTIVE }));
     await expect(service.resolveActiveZip(PACKAGE_ID, OTHER_ID)).rejects.toBeInstanceOf(NotFoundException);
   });

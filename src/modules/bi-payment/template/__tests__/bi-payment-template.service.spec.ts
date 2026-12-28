@@ -116,7 +116,7 @@ describe('BiPaymentTemplateService', () => {
     dsQuery.mockResolvedValueOnce([{ resource_type: 'bicc_department', resource_id: 1, role_id: 7 }]);
     dsQuery.mockResolvedValueOnce([]); // isInOwnedScope false
     queryService.getAccessibleRecords.mockImplementation((_u, _t, code) =>
-      Promise.resolve(code === 'bp_program_upload' ? [PROGRAM_ID] : []),
+      Promise.resolve(code === 'bp_program_upload_all' ? [PROGRAM_ID] : []),
     );
   };
 
@@ -272,7 +272,7 @@ describe('BiPaymentTemplateService', () => {
         return qb;
       });
       queryService.getAccessibleRecords.mockImplementation((_u, _t, code) =>
-        Promise.resolve(code === 'bp_program_upload' || code === 'bp_template_create' ? [PROGRAM_ID] : []),
+        Promise.resolve(code === 'bp_program_upload_all' || code === 'bp_template_create' ? [PROGRAM_ID] : []),
       );
       const out = await service.details(1, USER_ID, { isAdmin: false });
       expect(out.canDuplicate).toBe(true);

@@ -12,24 +12,24 @@ describe('PromptLibraryController — perm mapping', () => {
   const getDataAccess = (prop: string): unknown =>
     Reflect.getMetadata(DATA_ACCESS_META_KEY, PromptLibraryController.prototype[prop]);
 
-  it('createItem carries prompt_upload', () => {
-    expect(getPerm('createItem')).toEqual(['prompt_upload']);
+  it('createItem carries ai_hub_prompt_library_upload', () => {
+    expect(getPerm('createItem')).toEqual(['ai_hub_prompt_library_upload']);
   });
 
-  it('createVersion carries prompt_upload', () => {
-    expect(getPerm('createVersion')).toEqual(['prompt_upload']);
+  it('createVersion carries ai_hub_prompt_library_upload', () => {
+    expect(getPerm('createVersion')).toEqual(['ai_hub_prompt_library_upload']);
   });
 
-  it('approveVersion carries prompt_approve', () => {
-    expect(getPerm('approveVersion')).toEqual(['prompt_approve']);
+  it('approveVersion carries ai_hub_prompt_library_approve', () => {
+    expect(getPerm('approveVersion')).toEqual(['ai_hub_prompt_library_approve']);
   });
 
-  it('rejectVersion carries prompt_approve', () => {
-    expect(getPerm('rejectVersion')).toEqual(['prompt_approve']);
+  it('rejectVersion carries ai_hub_prompt_library_approve', () => {
+    expect(getPerm('rejectVersion')).toEqual(['ai_hub_prompt_library_approve']);
   });
 
-  it('toggleStatus carries prompt_upload or prompt_approve', () => {
-    expect(getPerm('toggleStatus')).toEqual(['prompt_upload', 'prompt_approve']);
+  it('toggleStatus carries ai_hub_prompt_library_upload or ai_hub_prompt_library_approve', () => {
+    expect(getPerm('toggleStatus')).toEqual(['ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve']);
   });
 
   // BearerGuard-only routes must NOT have @RequirePermission (no guard code).
@@ -46,20 +46,20 @@ describe('PromptLibraryController — perm mapping', () => {
     expect(getPerm('getItem')).toBeUndefined();
   });
 
-  it('listReviews carries prompt_approve', () => {
-    expect(getPerm('listReviews')).toEqual(['prompt_approve']);
+  it('listReviews carries ai_hub_prompt_library_approve', () => {
+    expect(getPerm('listReviews')).toEqual(['ai_hub_prompt_library_approve']);
   });
 
-  it('listReviewSubmitters carries prompt_approve', () => {
-    expect(getPerm('listReviewSubmitters')).toEqual(['prompt_approve']);
+  it('listReviewSubmitters carries ai_hub_prompt_library_approve', () => {
+    expect(getPerm('listReviewSubmitters')).toEqual(['ai_hub_prompt_library_approve']);
   });
 
-  it('getDiff carries prompt_upload or prompt_approve', () => {
-    expect(getPerm('getDiff')).toEqual(['prompt_upload', 'prompt_approve']);
+  it('getDiff carries ai_hub_prompt_library_upload or ai_hub_prompt_library_approve', () => {
+    expect(getPerm('getDiff')).toEqual(['ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve']);
   });
 
-  it('editVersion carries prompt_upload or prompt_approve', () => {
-    expect(getPerm('editVersion')).toEqual(['prompt_upload', 'prompt_approve']);
+  it('editVersion carries ai_hub_prompt_library_upload or ai_hub_prompt_library_approve', () => {
+    expect(getPerm('editVersion')).toEqual(['ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve']);
   });
 
   it('getVersion has no RequirePermission metadata (service-layer authz only)', () => {

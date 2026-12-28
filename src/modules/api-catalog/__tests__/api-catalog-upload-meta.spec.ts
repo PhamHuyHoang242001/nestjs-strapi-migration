@@ -81,7 +81,7 @@ function makeHarness(overrides: { itemMeta?: Record<string, jest.Mock> } = {}) {
   };
   const versionRepo = { findOne: jest.fn().mockResolvedValue(null), save: jest.fn() };
   const avatarUrl = { assertStrapiUrl: jest.fn() };
-  const permissionQuery = { getUserPermissions: jest.fn().mockResolvedValue(['api_upload']) };
+  const permissionQuery = { getUserPermissions: jest.fn().mockResolvedValue(['ai_hub_api_catalog_upload']) };
 
   const service = new ApiCatalogUploadService(
     packageRepo as never,

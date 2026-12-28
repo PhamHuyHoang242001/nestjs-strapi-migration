@@ -324,7 +324,7 @@ describe('ApiCatalogUploadService', () => {
 
     it('sets old_version=latest approved, version_no=placeholder (=old_version) inline in one tx', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -367,7 +367,7 @@ describe('ApiCatalogUploadService', () => {
 
     it('catches PG 23505 unique-violation → ConflictException (409)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']);
 
       // Simulate PG unique-violation error from the partial-unique pending index.
       const pgError = new QueryFailedError('INSERT', [], new Error('dup key'));
@@ -379,7 +379,7 @@ describe('ApiCatalogUploadService', () => {
 
     it('existing pending version → ConflictException before avatar validation or transaction', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']);
       versionRepo.findOne.mockResolvedValue({ id: VERSION_ID, state: ApiVersionState.PENDING });
 
       const request = service.createVersion(
@@ -404,7 +404,7 @@ describe('ApiCatalogUploadService', () => {
 
     it('other DB errors are re-thrown unchanged', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']);
 
       const pgError = new QueryFailedError('INSERT', [], new Error('connection lost'));
       (pgError as any).code = '57014'; // some other error
@@ -421,7 +421,7 @@ describe('ApiCatalogUploadService', () => {
 
     it('non-owner non-approver → ForbiddenException (guard before avatar validation)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']); // no api_approve
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']); // no ai_hub_api_catalog_approve
 
       await expect(
         service.createVersion(PACKAGE_ID, { ...dto, avatar_url: '/uploads/av.png' } as any, USER_ID),
@@ -431,9 +431,9 @@ describe('ApiCatalogUploadService', () => {
       expect(avatarUrl.assertStrapiUrl).not.toHaveBeenCalled();
     });
 
-    it('owner with api_upload (no approve) → allowed', async () => {
+    it('owner with ai_hub_api_catalog_upload (no approve) → allowed', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -458,7 +458,7 @@ describe('ApiCatalogUploadService', () => {
 
     it('no approved version yet (resubmit after reject): old_version=null, version_no falls back to 1', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -482,15 +482,15 @@ describe('ApiCatalogUploadService', () => {
       expect(versionRow.version_no).toBe(1);
     });
 
-    it('non-owner with api_approve (approver) → ForbiddenException', async () => {
+    it('non-owner with ai_hub_api_catalog_approve (approver) → ForbiddenException', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_approve']);
       await expect(service.createVersion(PACKAGE_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it('owner + approver → allowed (both conditions satisfied)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload', 'api_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -527,7 +527,7 @@ describe('ApiCatalogUploadService', () => {
         submitted_by: OTHER_USER_ID,
       });
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: opts?.createdBy ?? USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']);
     }
 
     function draftManager() {
@@ -623,7 +623,7 @@ describe('ApiCatalogUploadService', () => {
         is_deleted: false,
         created_by: opts?.createdBy ?? USER_ID,
       });
-      permissionQuery.getUserPermissions.mockResolvedValue(opts?.codes ?? ['api_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(opts?.codes ?? ['ai_hub_api_catalog_upload']);
     }
 
     it('resubmits latest rejected in place and returns to pending', async () => {
@@ -666,13 +666,13 @@ describe('ApiCatalogUploadService', () => {
       stubLookups({
         submittedBy: OTHER_USER_ID,
         createdBy: OTHER_USER_ID,
-        codes: ['api_upload', 'api_approve'],
+        codes: ['ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve'],
       });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('package supporter with api_upload may resubmit latest rejected', async () => {
-      stubLookups({ submittedBy: OTHER_USER_ID, createdBy: OTHER_USER_ID, codes: ['api_upload'] });
+    it('package supporter with ai_hub_api_catalog_upload may resubmit latest rejected', async () => {
+      stubLookups({ submittedBy: OTHER_USER_ID, createdBy: OTHER_USER_ID, codes: ['ai_hub_api_catalog_upload'] });
       itemMeta.listSupporterIds.mockResolvedValue([USER_ID]);
       dataSource.transaction = jest.fn(async (cb: any) => {
         const manager = {
@@ -698,8 +698,8 @@ describe('ApiCatalogUploadService', () => {
       expect(result.version).toEqual({ id: VERSION_ID, version_no: 1 });
     });
 
-    it('submitter without api_upload → ForbiddenException', async () => {
-      stubLookups({ codes: ['api_approve'] });
+    it('submitter without ai_hub_api_catalog_upload → ForbiddenException', async () => {
+      stubLookups({ codes: ['ai_hub_api_catalog_approve'] });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
@@ -708,7 +708,7 @@ describe('ApiCatalogUploadService', () => {
         state: ApiVersionState.PENDING,
         submittedBy: OTHER_USER_ID,
         createdBy: OTHER_USER_ID,
-        codes: ['api_approve'],
+        codes: ['ai_hub_api_catalog_approve'],
       });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
@@ -745,14 +745,14 @@ describe('ApiCatalogUploadService', () => {
 
   // ---- getMyPermissions ----
   describe('getMyPermissions', () => {
-    it('returns canUpload=true when api_upload held', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_upload']);
+    it('returns canUpload=true when ai_hub_api_catalog_upload held', async () => {
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_upload']);
       const result = await service.getMyPermissions(USER_ID);
       expect(result).toEqual({ canUpload: true, canApprove: false, isWorkspaceSO: false });
     });
 
-    it('returns canApprove=true when api_approve held', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['api_approve']);
+    it('returns canApprove=true when ai_hub_api_catalog_approve held', async () => {
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_api_catalog_approve']);
       const result = await service.getMyPermissions(USER_ID);
       expect(result).toEqual({ canUpload: false, canApprove: true, isWorkspaceSO: false });
     });

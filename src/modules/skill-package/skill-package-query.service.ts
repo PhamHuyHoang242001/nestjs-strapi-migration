@@ -292,7 +292,7 @@ export class SkillPackageQueryService {
 
     // Resolve caller permissions once (per-user TTL cache upstream).
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canUpload = codes.includes('skill_upload');
+    const canUpload = codes.includes('ai_hub_skill_package_upload');
     const isOwner = pkg.created_by === userId;
     const isSo = await this.isSkillSo(userId);
     const supporterRows = await this.metaRead.getSupportersByPackageIds('skill', [pkg.id]);
@@ -430,7 +430,7 @@ export class SkillPackageQueryService {
     const total = Number(countRows[0]?.total ?? 0);
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canUpload = codes.includes('skill_upload');
+    const canUpload = codes.includes('ai_hub_skill_package_upload');
 
     const limitIdx = rowParams.push(pageSize);
     const offsetIdx = rowParams.push((page - 1) * pageSize);
@@ -573,7 +573,7 @@ export class SkillPackageQueryService {
     if (!pkg) throw new NotFoundException('Skill package not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canApprove = codes.includes('skill_approve');
+    const canApprove = codes.includes('ai_hub_skill_package_approve');
     const canAccess = canAccessAiHubVersion({
       userId,
       submittedBy: version.submitted_by,
@@ -621,7 +621,7 @@ export class SkillPackageQueryService {
     // Version detail carries the full usage guide: this endpoint already 403s anyone who is not the
     // submitter, the package creator, or an approver, so no extra scrub is needed here.
     const meta = await this.loadPackageMeta([pkg], [version.id]);
-    const isUpdate = await this.resolveIsUpdate(pkg.id, version, codes.includes('skill_upload'));
+    const isUpdate = await this.resolveIsUpdate(pkg.id, version, codes.includes('ai_hub_skill_package_upload'));
     return {
       package: {
         id: pkg.id,
@@ -651,7 +651,7 @@ export class SkillPackageQueryService {
   }
 
   // Diff: return base (active version skill.md or null) and incoming (target version skill.md).
-  // Controller already requires skill_upload OR skill_approve. Row-ownership: submitter, creator, or approver.
+  // Controller already requires ai_hub_skill_package_upload OR ai_hub_skill_package_approve. Row-ownership: submitter, creator, or approver.
   async getDiff(versionId: number, userId: number) {
     const version = await this.versionRepo.findOne({
       where: { id: versionId, is_deleted: false },
@@ -659,7 +659,7 @@ export class SkillPackageQueryService {
     if (!version) throw new NotFoundException('Skill version not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canApprove = codes.includes('skill_approve');
+    const canApprove = codes.includes('ai_hub_skill_package_approve');
     const pkg = await this.packageRepo.findOne({
       where: { id: version.skill_package_id },
     });
@@ -683,7 +683,7 @@ export class SkillPackageQueryService {
 
     // Resolve the submitter email so the review screen shows "Submitted by" as email, not a raw id.
     const emailMap = await this.resolveEmails([version.submitted_by]);
-    const isUpdate = pkg ? await this.resolveIsUpdate(pkg.id, version, codes.includes('skill_upload')) : false;
+    const isUpdate = pkg ? await this.resolveIsUpdate(pkg.id, version, codes.includes('ai_hub_skill_package_upload')) : false;
 
     return {
       base: baseContent,

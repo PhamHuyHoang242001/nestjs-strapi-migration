@@ -6,6 +6,10 @@ import { Column, Entity, OneToMany, Tree, TreeChildren, TreeParent } from 'typeo
 @Entity('modules')
 @Tree('materialized-path')
 export class Module extends BaseSoftDeleteEntity {
+  /** Stable identifier permissions are seeded against, e.g. `bi-hub/bicc-department`. */
+  @Column({ nullable: true })
+  public code: string;
+
   @Column({ nullable: true })
   public path: string;
 

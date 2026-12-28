@@ -1,7 +1,9 @@
-import { CreatorAccessGrantService } from '../services/creator-access-grant.service';
+import { CREATOR_ACTIONS, CreatorAccessGrantService } from '../services/creator-access-grant.service';
 import { PermissionCacheService } from '@common/authorization';
 import { SCOPE_TYPE } from '@common/enums';
 
+import { dataModules } from '../../../seeders/module-seed-data';
+import { dataPermissions } from '../../../seeders/permission.seeder';
 import { EntityManager } from 'typeorm';
 
 // ── Mock factories ──────────────────────────────────────────────────────────
@@ -86,7 +88,7 @@ describe('CreatorAccessGrantService.grantCreatorAccess()', () => {
     expect(manager.insert).not.toHaveBeenCalled();
   });
 
-  it('returns false and no-op when module has no RUD permissions', async () => {
+  it('returns false and no-op when module has no creator permissions', async () => {
     const { service } = createService();
     const mockModule = { id: 5, table_name: 'bi_hub_diagnostic_reports', is_active: true };
     const { manager } = createMockManager({ findOneResult: mockModule, findResult: [] });
@@ -148,5 +150,36 @@ describe('CreatorAccessGrantService.grantCreatorAccess()', () => {
     const { service, mockPermissionCache } = createService();
     await service.invalidateUserCache(7);
     expect(mockPermissionCache.invalidateUser).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('codes a record creator receives from the permission seed', () => {
+  it.each([
+    ['bi_hub_bicc_departments', ['bh_bicc_dept_delete', 'bh_bicc_dept_edit', 'bh_bicc_dept_view']],
+    ['bi_hub_reports', ['bh_report_delete', 'bh_report_download', 'bh_report_edit', 'bh_report_view']],
+    [
+      'bi_hub_diagnostic_reports',
+      ['bh_diag_report_delete', 'bh_diag_report_download', 'bh_diag_report_edit', 'bh_diag_report_view'],
+    ],
+    ['bi_payment_projects', ['bp_program_create', 'bp_project_delete', 'bp_project_update', 'bp_project_view']],
+    [
+      'bi_payment_programs',
+      [
+        'bp_program_approve',
+        'bp_program_delete',
+        'bp_program_update',
+        'bp_program_upload_all',
+        'bp_program_view',
+        'bp_template_create',
+        'bp_template_delete',
+      ],
+    ],
+    ['ma_tool_workspaces', ['workspace_edit', 'workspace_view']],
+  ])('%s', (tableName, expected) => {
+    const moduleCode = dataModules.find((mod) => mod.table_name === tableName)?.code;
+    const codes = dataPermissions
+      .filter((perm) => perm.module_code === moduleCode && CREATOR_ACTIONS.includes(perm.action))
+      .map((perm) => perm.code);
+    expect(codes.sort()).toEqual(expected);
   });
 });

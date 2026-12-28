@@ -100,7 +100,7 @@ export class BiPaymentProjectController {
   // PATCH /bi-payment/project/:id — Strapi updateProject (PATCH, không PUT).
   @ApiOperation({ summary: 'Update BI Payment project' })
   @Patch(':id')
-  @RequirePermission('bp_project_edit')
+  @RequirePermission('bp_project_update')
   @RequireOwnerScope({ table: 'bi_payment_projects', scopeFromParam: 'id' })
   update(@Param('id') id: number, @Body() body: UpdateBiPaymentProjectDto) {
     return this.service.update(+id, body);

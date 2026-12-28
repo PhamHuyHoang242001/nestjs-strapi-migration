@@ -10,12 +10,12 @@ describe('BiPaymentCommentController perm mapping', () => {
   const getDataAccess = (prop: string): { tableName: string; permissionCode?: string } | undefined =>
     Reflect.getMetadata(DATA_ACCESS_META_KEY, BiPaymentCommentController.prototype[prop]);
 
-  it('list gắn bp_program_upload', () => expect(getPerm('list')).toEqual(['bp_program_upload']));
-  it('create gắn bp_program_upload', () => expect(getPerm('create')).toEqual(['bp_program_upload']));
-  it.each(['list', 'create'])('%s resolves program records for bp_program_upload only', (method) => {
+  it('list gắn bp_program_upload_all', () => expect(getPerm('list')).toEqual(['bp_program_upload_all']));
+  it('create gắn bp_program_upload_all', () => expect(getPerm('create')).toEqual(['bp_program_upload_all']));
+  it.each(['list', 'create'])('%s resolves program records for bp_program_upload_all only', (method) => {
     expect(getDataAccess(method)).toEqual({
       tableName: 'bi_payment_programs',
-      permissionCode: 'bp_program_upload',
+      permissionCode: 'bp_program_upload_all',
     });
   });
 });

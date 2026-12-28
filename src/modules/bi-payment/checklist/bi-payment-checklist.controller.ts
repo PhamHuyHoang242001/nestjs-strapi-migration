@@ -26,7 +26,7 @@ import { BiPaymentChecklistService } from './bi-payment-checklist.service';
 import { CreateBiPaymentChecklistDto, UpdateBiPaymentChecklistDto } from './dto';
 
 const TABLE = DATA_ACCESS_TABLE.BI_PAYMENT_PROGRAMS;
-const CHECKLIST_LIST_PERMS = ['bp_program_view', 'bp_program_upload'];
+const CHECKLIST_LIST_PERMS = ['bp_program_view', 'bp_program_upload_all'];
 
 // Strapi parity: /bi-payment/checklist (flat), programId via @Query.
 // Read dependency opens with program view; content remains visible only to full upload.
@@ -51,8 +51,8 @@ export class BiPaymentChecklistController {
   // POST /bi-payment/checklist — Strapi createChecklist. programId trong body (ICreateChecklist).
   @ApiOperation({ summary: 'Tạo checklist' })
   @Post()
-  @RequirePermission('bp_program_upload')
-  @RequireDataAccess(TABLE, 'bp_program_upload')
+  @RequirePermission('bp_program_upload_all')
+  @RequireDataAccess(TABLE, 'bp_program_upload_all')
   create(@Body() dto: CreateBiPaymentChecklistDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number | undefined;
     return this.service.create(dto.programId, dto, req.info?.dataScope ?? null, userId ? +userId : undefined);
@@ -61,8 +61,8 @@ export class BiPaymentChecklistController {
   // DELETE /bi-payment/checklist/:id — Strapi deleteChecklist.
   @ApiOperation({ summary: 'Xóa checklist' })
   @Delete(':id')
-  @RequirePermission('bp_program_upload')
-  @RequireDataAccess(TABLE, 'bp_program_upload')
+  @RequirePermission('bp_program_upload_all')
+  @RequireDataAccess(TABLE, 'bp_program_upload_all')
   delete(@Param('id') id: number, @Req() req: RequestWithInfo) {
     return this.service.delete(+id, req.info?.dataScope ?? null);
   }
@@ -80,8 +80,8 @@ export class BiPaymentChecklistController {
   // static action name as a checklist id.
   @ApiOperation({ summary: 'Sửa checklist' })
   @Patch(':id')
-  @RequirePermission('bp_program_upload')
-  @RequireDataAccess(TABLE, 'bp_program_upload')
+  @RequirePermission('bp_program_upload_all')
+  @RequireDataAccess(TABLE, 'bp_program_upload_all')
   update(@Param('id') id: number, @Body() dto: UpdateBiPaymentChecklistDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number | undefined;
     return this.service.update(+id, dto, req.info?.dataScope ?? null, userId ? +userId : undefined);

@@ -3,7 +3,7 @@ import { Type } from 'class-transformer';
 import { ArrayNotEmpty, IsArray, IsInt, IsPositive } from 'class-validator';
 
 /**
- * Hand a report's edit (RUD) grant from one user to another.
+ * Hand a report's creator grant (CREATOR_ACTIONS) from one user to another.
  * Removing A's edit + granting B transfers the derived grant-authority in one atomic op.
  * Third-party rules on the same records are untouched.
  */

@@ -22,10 +22,10 @@ export const AI_HUB_PACKAGE_TABLE_BY_TYPE: Readonly<Record<AiHubArtifactType, (t
  * `null` = every live user is eligible (no workspace uses it today).
  */
 export const AI_HUB_SUPPORTER_UPLOAD_CODE: Readonly<Record<AiHubArtifactType, string | null>> = {
-  skill: 'skill_upload',
-  prompt: 'prompt_upload',
-  'api-catalog': 'api_upload',
-  coworker: 'coworker_upload',
+  skill: 'ai_hub_skill_package_upload',
+  prompt: 'ai_hub_prompt_library_upload',
+  'api-catalog': 'ai_hub_api_catalog_upload',
+  coworker: 'ai_hub_coworker_upload',
 };
 
 /** Manage supporters: package creator or a current supporter. SO and approvers do not widen. */

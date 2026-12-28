@@ -81,6 +81,7 @@ export class ModuleManagementService {
   async create(dto: CreateModuleDto): Promise<{ id: number }> {
     const mod = this.moduleRepository.create({
       name: dto.name,
+      code: dto.code,
       path: dto.path,
       table_name: dto.table_name,
       is_active: dto.is_active,
@@ -114,6 +115,7 @@ export class ModuleManagementService {
 
     Object.assign(mod, {
       ...(dto.name !== undefined && { name: dto.name }),
+      ...(dto.code !== undefined && { code: dto.code }),
       ...(dto.path !== undefined && { path: dto.path }),
       ...(dto.table_name !== undefined && { table_name: dto.table_name }),
       ...(dto.is_active !== undefined && { is_active: dto.is_active }),

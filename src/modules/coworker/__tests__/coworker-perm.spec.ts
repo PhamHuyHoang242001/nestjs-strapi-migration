@@ -11,28 +11,28 @@ describe('CoworkerController — perm mapping', () => {
   const getDataAccess = (prop: string): unknown =>
     Reflect.getMetadata(DATA_ACCESS_META_KEY, CoworkerController.prototype[prop]);
 
-  it('createItem carries coworker_upload', () => {
-    expect(getPerm('createItem')).toEqual(['coworker_upload']);
+  it('createItem carries ai_hub_coworker_upload', () => {
+    expect(getPerm('createItem')).toEqual(['ai_hub_coworker_upload']);
   });
 
-  it('createVersion carries coworker_upload', () => {
-    expect(getPerm('createVersion')).toEqual(['coworker_upload']);
+  it('createVersion carries ai_hub_coworker_upload', () => {
+    expect(getPerm('createVersion')).toEqual(['ai_hub_coworker_upload']);
   });
 
-  it('approveVersion carries coworker_approve', () => {
-    expect(getPerm('approveVersion')).toEqual(['coworker_approve']);
+  it('approveVersion carries ai_hub_coworker_approve', () => {
+    expect(getPerm('approveVersion')).toEqual(['ai_hub_coworker_approve']);
   });
 
-  it('rejectVersion carries coworker_approve', () => {
-    expect(getPerm('rejectVersion')).toEqual(['coworker_approve']);
+  it('rejectVersion carries ai_hub_coworker_approve', () => {
+    expect(getPerm('rejectVersion')).toEqual(['ai_hub_coworker_approve']);
   });
 
-  it('toggleStatus carries coworker_upload or coworker_approve', () => {
-    expect(getPerm('toggleStatus')).toEqual(['coworker_upload', 'coworker_approve']);
+  it('toggleStatus carries ai_hub_coworker_upload or ai_hub_coworker_approve', () => {
+    expect(getPerm('toggleStatus')).toEqual(['ai_hub_coworker_upload', 'ai_hub_coworker_approve']);
   });
 
-  it('getReuseMatrix carries coworker_upload', () => {
-    expect(getPerm('getReuseMatrix')).toEqual(['coworker_upload']);
+  it('getReuseMatrix carries ai_hub_coworker_upload', () => {
+    expect(getPerm('getReuseMatrix')).toEqual(['ai_hub_coworker_upload']);
   });
 
   it('listItems has no RequirePermission metadata (auth-only)', () => {
@@ -59,20 +59,20 @@ describe('CoworkerController — perm mapping', () => {
     expect(getPerm('getItem')).toBeUndefined();
   });
 
-  it('listReviews carries coworker_approve', () => {
-    expect(getPerm('listReviews')).toEqual(['coworker_approve']);
+  it('listReviews carries ai_hub_coworker_approve', () => {
+    expect(getPerm('listReviews')).toEqual(['ai_hub_coworker_approve']);
   });
 
-  it('listReviewSubmitters carries coworker_approve', () => {
-    expect(getPerm('listReviewSubmitters')).toEqual(['coworker_approve']);
+  it('listReviewSubmitters carries ai_hub_coworker_approve', () => {
+    expect(getPerm('listReviewSubmitters')).toEqual(['ai_hub_coworker_approve']);
   });
 
-  it('getDiff carries coworker_upload or coworker_approve', () => {
-    expect(getPerm('getDiff')).toEqual(['coworker_upload', 'coworker_approve']);
+  it('getDiff carries ai_hub_coworker_upload or ai_hub_coworker_approve', () => {
+    expect(getPerm('getDiff')).toEqual(['ai_hub_coworker_upload', 'ai_hub_coworker_approve']);
   });
 
-  it('editVersion carries coworker_upload or coworker_approve', () => {
-    expect(getPerm('editVersion')).toEqual(['coworker_upload', 'coworker_approve']);
+  it('editVersion carries ai_hub_coworker_upload or ai_hub_coworker_approve', () => {
+    expect(getPerm('editVersion')).toEqual(['ai_hub_coworker_upload', 'ai_hub_coworker_approve']);
   });
 
   it('getVersion has no RequirePermission metadata (service-layer authz only)', () => {

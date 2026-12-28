@@ -23,8 +23,8 @@ interface AccountSpec {
 
 const ACCOUNTS: AccountSpec[] = [
   { username: 'prompt_viewer', email: 'prompt.viewer@vpbank.com.vn', fullName: 'Prompt Viewer', roleName: 'Prompt Viewer', codes: [] },
-  { username: 'prompt_uploader', email: 'prompt.uploader@vpbank.com.vn', fullName: 'Prompt Uploader', roleName: 'Prompt Uploader', codes: ['prompt_upload'] },
-  { username: 'prompt_approver', email: 'prompt.approver@vpbank.com.vn', fullName: 'Prompt Approver', roleName: 'Prompt Approver', codes: ['prompt_upload', 'prompt_approve'] },
+  { username: 'prompt_uploader', email: 'prompt.uploader@vpbank.com.vn', fullName: 'Prompt Uploader', roleName: 'Prompt Uploader', codes: ['ai_hub_prompt_library_upload'] },
+  { username: 'prompt_approver', email: 'prompt.approver@vpbank.com.vn', fullName: 'Prompt Approver', roleName: 'Prompt Approver', codes: ['ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve'] },
 ];
 
 // Some deployments use singular/plural table names; resolve the live one (mirrors the
@@ -59,11 +59,11 @@ async function main(): Promise<void> {
 
       // Resolve prompt permission ids by code.
       const permRows = (await m.query(
-        `SELECT id, code FROM ${permTable} WHERE code IN ('prompt_upload','prompt_approve') AND is_active = true AND deleted_at IS NULL`,
+        `SELECT id, code FROM ${permTable} WHERE code IN ('ai_hub_prompt_library_upload','ai_hub_prompt_library_approve') AND is_active = true AND deleted_at IS NULL`,
       )) as Array<{ id: number; code: string }>;
       const permId: Record<string, number> = {};
       for (const r of permRows) permId[r.code] = Number(r.id);
-      for (const code of ['prompt_upload', 'prompt_approve']) {
+      for (const code of ['ai_hub_prompt_library_upload', 'ai_hub_prompt_library_approve']) {
         if (!permId[code]) throw new Error(`Permission '${code}' not found in ${permTable} — run the prompt-library migrations first.`);
       }
 

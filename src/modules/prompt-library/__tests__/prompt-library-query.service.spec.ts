@@ -126,7 +126,7 @@ describe('PromptLibraryQueryService', () => {
     it('status defaults to active when omitted', async () => {
       const qb = makeQueryBuilder();
       packageRepo.createQueryBuilder = jest.fn().mockReturnValue(qb);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
 
       await service.list({ page: 1, limit: 10 }, USER_ID);
 
@@ -136,7 +136,7 @@ describe('PromptLibraryQueryService', () => {
     it('approver requesting status=inactive is scoped to own/supporter packages', async () => {
       const qb = makeQueryBuilder();
       packageRepo.createQueryBuilder = jest.fn().mockReturnValue(qb);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
 
       await service.list({ page: 1, limit: 10, status: PromptPackageStatus.INACTIVE }, USER_ID);
 
@@ -168,7 +168,7 @@ describe('PromptLibraryQueryService', () => {
     it('non-approver requesting status=inactive is scoped to own/supporter packages', async () => {
       const qb = makeQueryBuilder();
       packageRepo.createQueryBuilder = jest.fn().mockReturnValue(qb);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']); // not an approver
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']); // not an approver
 
       await service.list({ page: 1, limit: 10, status: PromptPackageStatus.INACTIVE }, USER_ID);
 
@@ -390,7 +390,7 @@ describe('PromptLibraryQueryService', () => {
         active_version: { id: 10 },
       });
       versionRepo.find = jest.fn().mockResolvedValue([]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
 
       await expect(service.detail(1, USER_ID)).rejects.toBeInstanceOf(NotFoundException);
     });
@@ -398,7 +398,7 @@ describe('PromptLibraryQueryService', () => {
 
   // ---- detail — isUpdate flag ----
   describe('detail — isUpdate flag + hasPendingVersion', () => {
-    it('returns isUpdate=true when caller is the owner with prompt_upload', async () => {
+    it('returns isUpdate=true when caller is the owner with ai_hub_prompt_library_upload', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({
         id: 1,
         status: PromptPackageStatus.ACTIVE,
@@ -406,7 +406,7 @@ describe('PromptLibraryQueryService', () => {
         active_version: { id: 10 },
       });
       versionRepo.find = jest.fn().mockResolvedValue([]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const result = await service.detail(1, USER_ID);
       expect(result.isUpdate).toBe(true);
@@ -420,13 +420,13 @@ describe('PromptLibraryQueryService', () => {
         active_version: { id: 10 },
       });
       versionRepo.find = jest.fn().mockResolvedValue([]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
 
       const result = await service.detail(1, USER_ID);
       expect(result.isUpdate).toBe(false);
     });
 
-    it('returns isUpdate=true when caller is a supporter with prompt_upload', async () => {
+    it('returns isUpdate=true when caller is a supporter with ai_hub_prompt_library_upload', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({
         id: 1,
         status: PromptPackageStatus.ACTIVE,
@@ -434,7 +434,7 @@ describe('PromptLibraryQueryService', () => {
         active_version: { id: 10 },
       });
       versionRepo.find = jest.fn().mockResolvedValue([]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       metaRead.getSupportersByPackageIds.mockResolvedValue(new Map([[1, [{ id: USER_ID, email: 's@x.com' }]]]));
 
       const result = await service.detail(1, USER_ID);
@@ -449,7 +449,7 @@ describe('PromptLibraryQueryService', () => {
         active_version: { id: 10 },
       });
       versionRepo.find = jest.fn().mockResolvedValue([]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const result = await service.detail(1, USER_ID);
       expect(result.isUpdate).toBe(false);
@@ -465,7 +465,7 @@ describe('PromptLibraryQueryService', () => {
       // History is approved-only now — the pending version is NOT in this array.
       versionRepo.find = jest.fn().mockResolvedValue([{ id: 10, version_no: 1, state: PromptVersionState.APPROVED }]);
       versionRepo.count = jest.fn().mockResolvedValue(1);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const result = await service.detail(1, USER_ID);
       expect(result.hasPendingVersion).toBe(true);
@@ -482,7 +482,7 @@ describe('PromptLibraryQueryService', () => {
         active_version: { id: 10 },
       });
       versionRepo.find = jest.fn().mockResolvedValue([]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       await service.detail(1, USER_ID);
 
@@ -503,7 +503,7 @@ describe('PromptLibraryQueryService', () => {
         active_version: { id: 10, submitted_by: USER_ID },
       });
       versionRepo.find = jest.fn().mockResolvedValue([{ id: 10, version_no: 1, reviewed_at: new Date() }]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       versionRepo.manager = { query: jest.fn().mockResolvedValue([{ id: USER_ID, email: 'uploader@bank.vn' }]) };
 
       const result = await service.detail(1, USER_ID);
@@ -519,7 +519,7 @@ describe('PromptLibraryQueryService', () => {
         active_version: { id: 10 },
       });
       versionRepo.find = jest.fn().mockResolvedValue([{ id: 10, version_no: 1, state: PromptVersionState.APPROVED }]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const result = await service.detail(1, USER_ID);
       expect(result.hasPendingVersion).toBe(false);
@@ -539,7 +539,7 @@ describe('PromptLibraryQueryService', () => {
         { id: 11, version_no: 1, reviewed_at: reviewedAt, prompt_content: '# secret' },
         { id: 12, version_no: 2, reviewed_at: null },
       ]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const result = await service.detail(1, USER_ID);
       expect(result.versions).toEqual([
@@ -562,7 +562,7 @@ describe('PromptLibraryQueryService', () => {
         { id: 12, version_no: 2, reviewed_at: new Date() },
         { id: 11, version_no: 1, reviewed_at: reviewedAt, prompt_content: '# old' },
       ]);
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
 
       const result = await service.detail(1, USER_ID);
       expect(result.versions[0]).toBe(result.active_version);
@@ -669,7 +669,7 @@ describe('PromptLibraryQueryService', () => {
     it.each([
       ['submitter', USER_ID, OTHER_USER_ID, [], false],
       ['package creator', OTHER_USER_ID, USER_ID, [], false],
-      ['approver', OTHER_USER_ID, OTHER_USER_ID, ['prompt_approve'], true],
+      ['approver', OTHER_USER_ID, OTHER_USER_ID, ['ai_hub_prompt_library_approve'], true],
     ])('allows %s and returns pending predecessor comparison', async (_label, submitter, creator, codes, canReview) => {
       versionRepo.findOne = jest
         .fn()
@@ -780,7 +780,7 @@ describe('PromptLibraryQueryService', () => {
             }),
           );
         packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, created_by: USER_ID });
-        permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+        permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
 
         const result = await service.versionDetail(VERSION_ID, USER_ID);
 
@@ -821,7 +821,7 @@ describe('PromptLibraryQueryService', () => {
 
     it('non-owner non-approver → ForbiddenException', async () => {
       versionRepo.findOne = jest.fn().mockResolvedValue(makeVersion({ submitted_by: OTHER_USER_ID }));
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']); // no approve
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']); // no approve
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, created_by: OTHER_USER_ID });
 
       await expect(service.getDiff(VERSION_ID, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
@@ -829,7 +829,7 @@ describe('PromptLibraryQueryService', () => {
 
     it('package creator without submitter/approver → allowed', async () => {
       versionRepo.findOne = jest.fn().mockResolvedValue(makeVersion({ submitted_by: OTHER_USER_ID }));
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       packageRepo.findOne = jest.fn().mockResolvedValue({
         id: PACKAGE_ID,
         created_by: USER_ID,
@@ -841,7 +841,7 @@ describe('PromptLibraryQueryService', () => {
 
     it('package supporter without submitter/creator/approver → forbidden', async () => {
       versionRepo.findOne = jest.fn().mockResolvedValue(makeVersion({ submitted_by: OTHER_USER_ID }));
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       packageRepo.findOne = jest.fn().mockResolvedValue({
         id: PACKAGE_ID,
         created_by: OTHER_USER_ID,
@@ -864,7 +864,7 @@ describe('PromptLibraryQueryService', () => {
 
     it('approver without ownership → allowed', async () => {
       versionRepo.findOne = jest.fn().mockResolvedValue(makeVersion({ submitted_by: OTHER_USER_ID }));
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, active_version_id: null });
 
       await expect(service.getDiff(VERSION_ID, USER_ID)).resolves.toBeDefined();
@@ -892,7 +892,7 @@ describe('PromptLibraryQueryService', () => {
         if (where.id === ACTIVE_VID) return { id: ACTIVE_VID, prompt_content: '# base' };
         return null;
       });
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       packageRepo.findOne = jest
         .fn()
         .mockResolvedValue({ id: PACKAGE_ID, code: 'prompt_7', active_version_id: ACTIVE_VID });
@@ -919,9 +919,9 @@ describe('PromptLibraryQueryService', () => {
       expect(result.isUpdate).toBe(false);
     });
 
-    it('isUpdate=true when rejected, newest, submitter, and prompt_upload', async () => {
+    it('isUpdate=true when rejected, newest, submitter, and ai_hub_prompt_library_upload', async () => {
       versionRepo.findOne = jest.fn().mockResolvedValue(makeVersion({ state: PromptVersionState.REJECTED }));
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, created_by: USER_ID });
       versionRepo.manager.query = jest.fn().mockImplementation(async (sql: string) => {
         if (/SELECT id FROM prompt_versions/.test(sql)) return [{ id: VERSION_ID }];
@@ -965,7 +965,7 @@ describe('PromptLibraryQueryService', () => {
     }
 
     it('non-approver → own-scope predicate (submitted_by OR created_by) applied', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       const query = stub({ count: 1, rows: [rawRow()] });
 
       await service.listVersions({ page: 1, pageSize: 20, state: 'all' }, USER_ID);
@@ -975,7 +975,7 @@ describe('PromptLibraryQueryService', () => {
     });
 
     it('own-scope excludes supporter-only — submitter or creator only', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       const query = stub({ count: 0, rows: [] });
 
       await service.listVersions({ state: 'all' }, USER_ID);
@@ -986,7 +986,7 @@ describe('PromptLibraryQueryService', () => {
     });
 
     it('approver → STILL own-scoped ("My Version" — role does not widen visibility)', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       const query = stub({ count: 0, rows: [] });
 
       await service.listVersions({ page: 1, pageSize: 20, state: 'all' }, USER_ID);
@@ -997,7 +997,7 @@ describe('PromptLibraryQueryService', () => {
     });
 
     it('prompt_package_id can never widen scope: passing package ids stays own-scoped', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       const query = stub({ count: 0, rows: [] });
 
       await service.listVersions({ prompt_package_id: [7, 8], state: 'all' }, USER_ID);
@@ -1009,7 +1009,7 @@ describe('PromptLibraryQueryService', () => {
     });
 
     it('thin projection: rows carry NO content (prompt_content / reject_reason absent)', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       stub({ count: 1, rows: [rawRow({ version_no: 2, old_version: 1, state: PromptVersionState.APPROVED })] });
 
       const result = await service.listVersions({ state: 'all' }, USER_ID);
@@ -1026,7 +1026,7 @@ describe('PromptLibraryQueryService', () => {
     });
 
     it('is_first_pending = true only for a first-ever pending (pending AND old_version=null)', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       stub({
         count: 3,
         rows: [
@@ -1044,7 +1044,7 @@ describe('PromptLibraryQueryService', () => {
     });
 
     it('id + state filters and created_at sort are applied; total from count', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       const query = stub({ count: 5, rows: [rawRow()] });
 
       const result = await service.listVersions(
@@ -1062,7 +1062,7 @@ describe('PromptLibraryQueryService', () => {
     });
 
     it('codesOnly returns distinct {package_id, code, package_name} under the SAME visibility predicate', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       const query = stub({ codes: [{ package_id: 42, code: 'prompt_1', package_name: 'My Prompt' }] });
 
       const result = await service.listVersions({ codesOnly: true }, USER_ID);
@@ -1075,7 +1075,7 @@ describe('PromptLibraryQueryService', () => {
     });
 
     it('prompt_package_id omitted → no id predicate (returns full own-scope)', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       const query = stub({ count: 1, rows: [rawRow()] });
 
       await service.listVersions({ state: 'all' }, USER_ID);
@@ -1084,8 +1084,8 @@ describe('PromptLibraryQueryService', () => {
       expect(sqls).not.toContain('p.id = ANY');
     });
 
-    it('isUpdate=true only for rejected newest live version, submitter, and prompt_upload', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_upload']);
+    it('isUpdate=true only for rejected newest live version, submitter, and ai_hub_prompt_library_upload', async () => {
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_upload']);
       const query = stub({
         count: 2,
         rows: [
@@ -1105,8 +1105,8 @@ describe('PromptLibraryQueryService', () => {
       expect(listSql).not.toContain('AND v.submitted_by = $1');
     });
 
-    it('isUpdate=false when caller lacks prompt_upload even if SQL marks the row editable', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['prompt_approve']);
+    it('isUpdate=false when caller lacks ai_hub_prompt_library_upload even if SQL marks the row editable', async () => {
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_prompt_library_approve']);
       stub({ count: 1, rows: [rawRow({ state: PromptVersionState.REJECTED, is_update: true })] });
 
       const result = await service.listVersions({ state: 'all' }, USER_ID);

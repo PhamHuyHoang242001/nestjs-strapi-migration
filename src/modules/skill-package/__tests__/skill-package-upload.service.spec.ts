@@ -367,7 +367,7 @@ describe('SkillPackageUploadService', () => {
 
     it('sets old_version=latest approved, version_no=placeholder (=old_version) + zip file row in one tx', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -425,7 +425,7 @@ describe('SkillPackageUploadService', () => {
 
     it('catches PG 23505 unique-violation → ConflictException (409)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload']);
 
       // Simulate PG unique-violation error from the partial-unique pending index.
       const pgError = new QueryFailedError('INSERT', [], new Error('dup key'));
@@ -437,7 +437,7 @@ describe('SkillPackageUploadService', () => {
 
     it('existing pending version → ConflictException before ZIP I/O or transaction', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload']);
       versionRepo.findOne.mockResolvedValue({ id: VERSION_ID, state: SkillVersionState.PENDING });
 
       const request = service.createVersion(PACKAGE_ID, dto as any, USER_ID);
@@ -458,7 +458,7 @@ describe('SkillPackageUploadService', () => {
 
     it('other DB errors are re-thrown unchanged', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload']);
 
       const pgError = new QueryFailedError('INSERT', [], new Error('connection lost'));
       (pgError as any).code = '57014'; // some other error
@@ -475,7 +475,7 @@ describe('SkillPackageUploadService', () => {
 
     it('non-owner non-approver → ForbiddenException (guard before I/O)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload']); // no skill_approve
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload']); // no ai_hub_skill_package_approve
 
       await expect(service.createVersion(PACKAGE_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
 
@@ -483,9 +483,9 @@ describe('SkillPackageUploadService', () => {
       expect(fileFetch.downloadZip).not.toHaveBeenCalled();
     });
 
-    it('owner with skill_upload (no approve) → allowed', async () => {
+    it('owner with ai_hub_skill_package_upload (no approve) → allowed', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -508,15 +508,15 @@ describe('SkillPackageUploadService', () => {
       expect(result.version.version_no).toBe(1);
     });
 
-    it('non-owner with skill_approve (approver) → ForbiddenException', async () => {
+    it('non-owner with ai_hub_skill_package_approve (approver) → ForbiddenException', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_approve']);
       await expect(service.createVersion(PACKAGE_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it('owner + approver → allowed (both conditions satisfied)', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload', 'skill_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload', 'ai_hub_skill_package_approve']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -541,7 +541,7 @@ describe('SkillPackageUploadService', () => {
 
     it('no approved version yet (resubmit after reject): old_version=null, version_no falls back to 1', async () => {
       packageRepo.findOne = jest.fn().mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload']);
 
       const saved: any[] = [];
       dataSource.transaction = jest.fn(async (cb: any) => {
@@ -608,7 +608,7 @@ describe('SkillPackageUploadService', () => {
         is_deleted: false,
         created_by: opts?.createdBy ?? USER_ID,
       });
-      permissionQuery.getUserPermissions.mockResolvedValue(opts?.codes ?? ['skill_upload']);
+      permissionQuery.getUserPermissions.mockResolvedValue(opts?.codes ?? ['ai_hub_skill_package_upload']);
     }
 
     function captureEditTx() {
@@ -679,22 +679,22 @@ describe('SkillPackageUploadService', () => {
       stubLookups({
         submittedBy: OTHER_USER_ID,
         createdBy: OTHER_USER_ID,
-        codes: ['skill_upload', 'skill_approve'],
+        codes: ['ai_hub_skill_package_upload', 'ai_hub_skill_package_approve'],
       });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
       expect(fileFetch.downloadZip).not.toHaveBeenCalled();
     });
 
-    it('package supporter with skill_upload may resubmit latest rejected', async () => {
-      stubLookups({ submittedBy: OTHER_USER_ID, createdBy: OTHER_USER_ID, codes: ['skill_upload'] });
+    it('package supporter with ai_hub_skill_package_upload may resubmit latest rejected', async () => {
+      stubLookups({ submittedBy: OTHER_USER_ID, createdBy: OTHER_USER_ID, codes: ['ai_hub_skill_package_upload'] });
       itemMeta.listSupporterIds.mockResolvedValue([USER_ID]);
       captureEditTx();
       const result = await service.editVersion(VERSION_ID, dto as any, USER_ID);
       expect(result.version).toEqual({ id: VERSION_ID, version_no: 1 });
     });
 
-    it('submitter without skill_upload → ForbiddenException', async () => {
-      stubLookups({ codes: ['skill_approve'] });
+    it('submitter without ai_hub_skill_package_upload → ForbiddenException', async () => {
+      stubLookups({ codes: ['ai_hub_skill_package_approve'] });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
       expect(fileFetch.downloadZip).not.toHaveBeenCalled();
     });
@@ -704,7 +704,7 @@ describe('SkillPackageUploadService', () => {
         state: SkillVersionState.PENDING,
         submittedBy: OTHER_USER_ID,
         createdBy: OTHER_USER_ID,
-        codes: ['skill_approve'],
+        codes: ['ai_hub_skill_package_approve'],
       });
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
       expect(fileFetch.downloadZip).not.toHaveBeenCalled();
@@ -743,14 +743,14 @@ describe('SkillPackageUploadService', () => {
 
   // ---- getMyPermissions ----
   describe('getMyPermissions', () => {
-    it('returns canUpload=true when skill_upload held', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_upload']);
+    it('returns canUpload=true when ai_hub_skill_package_upload held', async () => {
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_upload']);
       const result = await service.getMyPermissions(USER_ID);
       expect(result).toEqual({ canUpload: true, canApprove: false, isWorkspaceSO: false });
     });
 
-    it('returns canApprove=true when skill_approve held', async () => {
-      permissionQuery.getUserPermissions.mockResolvedValue(['skill_approve']);
+    it('returns canApprove=true when ai_hub_skill_package_approve held', async () => {
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_skill_package_approve']);
       const result = await service.getMyPermissions(USER_ID);
       expect(result).toEqual({ canUpload: false, canApprove: true, isWorkspaceSO: false });
     });

@@ -90,7 +90,7 @@ function makeHarness(overrides: { itemMeta?: Record<string, jest.Mock> } = {}) {
     }),
     assertStrapiUrl: jest.fn(),
   };
-  const permissionQuery = { getUserPermissions: jest.fn().mockResolvedValue(['skill_upload']) };
+  const permissionQuery = { getUserPermissions: jest.fn().mockResolvedValue(['ai_hub_skill_package_upload']) };
 
   const service = new SkillPackageUploadService(
     packageRepo as never,

@@ -299,7 +299,7 @@ export class ApiCatalogQueryService {
 
     // Resolve caller permissions once (per-user TTL cache upstream).
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canUpload = codes.includes('api_upload');
+    const canUpload = codes.includes('ai_hub_api_catalog_upload');
     const isOwner = pkg.created_by === userId;
     const isSo = await this.isApiSo(userId);
     const supporterRows = await this.metaRead.getSupportersByPackageIds('api-catalog', [pkg.id]);
@@ -423,7 +423,7 @@ export class ApiCatalogQueryService {
     const total = Number(countRows[0]?.total ?? 0);
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canUpload = codes.includes('api_upload');
+    const canUpload = codes.includes('ai_hub_api_catalog_upload');
 
     const limitIdx = rowParams.push(pageSize);
     const offsetIdx = rowParams.push((page - 1) * pageSize);
@@ -562,7 +562,7 @@ export class ApiCatalogQueryService {
     if (!pkg) throw new NotFoundException('API package not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canApprove = codes.includes('api_approve');
+    const canApprove = codes.includes('ai_hub_api_catalog_approve');
     const canAccess = canAccessAiHubVersion({
       userId,
       submittedBy: version.submitted_by,
@@ -607,7 +607,7 @@ export class ApiCatalogQueryService {
     // Version detail carries the full usage guide: this endpoint already 403s anyone who is not the
     // submitter, the package creator, or an approver, so no extra scrub is needed here.
     const meta = await this.loadPackageMeta([pkg], [version.id]);
-    const isUpdate = await this.resolveIsUpdate(pkg.id, version, codes.includes('api_upload'));
+    const isUpdate = await this.resolveIsUpdate(pkg.id, version, codes.includes('ai_hub_api_catalog_upload'));
     return {
       package: {
         id: pkg.id,
@@ -635,7 +635,7 @@ export class ApiCatalogQueryService {
   }
 
   // Diff: return base (active version spec or null) and incoming (target version content).
-  // Controller already requires api_upload OR api_approve. Row-ownership: submitter, creator, or approver.
+  // Controller already requires ai_hub_api_catalog_upload OR ai_hub_api_catalog_approve. Row-ownership: submitter, creator, or approver.
   async getDiff(versionId: number, userId: number) {
     const version = await this.versionRepo.findOne({
       where: { id: versionId, is_deleted: false },
@@ -643,7 +643,7 @@ export class ApiCatalogQueryService {
     if (!version) throw new NotFoundException('API version not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canApprove = codes.includes('api_approve');
+    const canApprove = codes.includes('ai_hub_api_catalog_approve');
     const pkg = await this.packageRepo.findOne({
       where: { id: version.api_catalog_package_id },
     });
@@ -667,7 +667,7 @@ export class ApiCatalogQueryService {
 
     // Resolve the submitter email so the review screen shows "Submitted by" as email, not a raw id.
     const emailMap = await this.resolveEmails([version.submitted_by]);
-    const isUpdate = pkg ? await this.resolveIsUpdate(pkg.id, version, codes.includes('api_upload')) : false;
+    const isUpdate = pkg ? await this.resolveIsUpdate(pkg.id, version, codes.includes('ai_hub_api_catalog_upload')) : false;
 
     return {
       base: baseContent,

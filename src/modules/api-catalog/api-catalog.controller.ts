@@ -77,7 +77,7 @@ export class ApiCatalogController {
   // Static path before GET reviews so it is never captured as a param. Approver-only.
   @ApiOperation({ summary: 'Distinct submitters of pending API versions (approver-only)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_approve')
+  @RequirePermission('ai_hub_api_catalog_approve')
   @Get('reviews/submitters')
   listReviewSubmitters() {
     return this.queryService.listReviewSubmitters();
@@ -86,7 +86,7 @@ export class ApiCatalogController {
   // GET /v1/ai-hub/api-catalog/reviews — pending versions queue. Approver-only (PermissionGuard).
   @ApiOperation({ summary: 'Review queue (approver-only pending versions)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_approve')
+  @RequirePermission('ai_hub_api_catalog_approve')
   @Get('reviews')
   listReviews(@Query() q: ReviewQueryDto) {
     return this.queryService.listReviews(q);
@@ -118,7 +118,7 @@ export class ApiCatalogController {
   // upload-only callers to submitter / package creator; approvers see any version.
   @ApiOperation({ summary: 'Get API version diff (upload or approve; row-ownership in service)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_upload', 'api_approve')
+  @RequirePermission('ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve')
   @Get('versions/:vid/diff')
   getDiff(@Param('vid', ParseIntPipe) vid: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
@@ -135,11 +135,11 @@ export class ApiCatalogController {
     return this.uploadService.getMyPermissions(userId);
   }
 
-  // POST /v1/ai-hub/api-catalog/items — create new package from inline prompt text; requires api_upload.
+  // POST /v1/ai-hub/api-catalog/items — create new package from inline prompt text; requires ai_hub_api_catalog_upload.
   @ApiOperation({ summary: 'Create new API package' })
   @Post('items')
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_upload')
+  @RequirePermission('ai_hub_api_catalog_upload')
   async createItem(@Body() dto: CreateApiPackageDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
@@ -147,12 +147,12 @@ export class ApiCatalogController {
   }
 
   // PUT /v1/ai-hub/api-catalog/items/:id/versions — submit a new version (full-body replace);
-  // requires api_upload. Creates a pending version; the current active version keeps serving
+  // requires ai_hub_api_catalog_upload. Creates a pending version; the current active version keeps serving
   // until this one is approved (see uploadService.createVersion / approve).
   @ApiOperation({ summary: 'Submit new version of an existing API package' })
   @Put('items/:id/versions')
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_upload')
+  @RequirePermission('ai_hub_api_catalog_upload')
   async createVersion(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateApiVersionDto,
@@ -170,7 +170,7 @@ export class ApiCatalogController {
   })
   @Put('versions/:vid')
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_upload', 'api_approve')
+  @RequirePermission('ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve')
   async editVersion(
     @Param('vid', ParseIntPipe) vid: number,
     @Body() dto: CreateApiVersionDto,
@@ -181,22 +181,22 @@ export class ApiCatalogController {
     return this.uploadService.editVersion(vid, dto, userId);
   }
 
-  // POST /v1/ai-hub/api-catalog/versions/:vid/approve — requires api_approve.
+  // POST /v1/ai-hub/api-catalog/versions/:vid/approve — requires ai_hub_api_catalog_approve.
   @ApiOperation({ summary: 'Approve a pending API version (promotes to active)' })
   @Post('versions/:vid/approve')
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_approve')
+  @RequirePermission('ai_hub_api_catalog_approve')
   async approveVersion(@Param('vid', ParseIntPipe) vid: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
     return this.uploadService.approve(vid, userId);
   }
 
-  // POST /v1/ai-hub/api-catalog/versions/:vid/reject — requires api_approve; reason required in body.
+  // POST /v1/ai-hub/api-catalog/versions/:vid/reject — requires ai_hub_api_catalog_approve; reason required in body.
   @ApiOperation({ summary: 'Reject a pending API version (reason required)' })
   @Post('versions/:vid/reject')
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_approve')
+  @RequirePermission('ai_hub_api_catalog_approve')
   async rejectVersion(
     @Param('vid', ParseIntPipe) vid: number,
     @Body() dto: RejectApiVersionDto,
@@ -207,11 +207,11 @@ export class ApiCatalogController {
     return this.uploadService.reject(vid, dto, userId);
   }
 
-  // PATCH /v1/ai-hub/api-catalog/items/:id/status — toggle active/inactive; requires api_approve.
+  // PATCH /v1/ai-hub/api-catalog/items/:id/status — toggle active/inactive; requires ai_hub_api_catalog_approve.
   @ApiOperation({ summary: 'Toggle API package active/inactive status' })
   @Patch('items/:id/status')
   @UseGuards(PermissionGuard)
-  @RequirePermission('api_upload', 'api_approve')
+  @RequirePermission('ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve')
   async toggleStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: ToggleStatusDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');

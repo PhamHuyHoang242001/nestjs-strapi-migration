@@ -84,7 +84,7 @@ describe('CoworkerUploadService', () => {
       transaction: jest.fn(async (cb: any) => cb(lookupManager())),
     };
     avatarUrl = { assertStrapiUrl: jest.fn() };
-    permissionQuery = { getUserPermissions: jest.fn().mockResolvedValue(['coworker_upload']) };
+    permissionQuery = { getUserPermissions: jest.fn().mockResolvedValue(['ai_hub_coworker_upload']) };
     itemMeta = makeItemMeta();
     service = new CoworkerUploadService(packageRepo, versionRepo, dataSource, avatarUrl, permissionQuery, itemMeta);
   });
@@ -186,11 +186,11 @@ describe('CoworkerUploadService', () => {
 
     it('approver without create/support → ForbiddenException', async () => {
       packageRepo.findOne.mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['coworker_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_coworker_approve']);
       await expect(service.createVersion(PACKAGE_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('supporter with coworker_upload → allowed', async () => {
+    it('supporter with ai_hub_coworker_upload → allowed', async () => {
       packageRepo.findOne.mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
       itemMeta.listSupporterIds.mockResolvedValue([USER_ID]);
       const saved: any[] = [];
@@ -204,7 +204,7 @@ describe('CoworkerUploadService', () => {
   describe('editVersion — pending is SO-only', () => {
     const dto = { ...META, name: 'fix', short_description: 'desc', changelog_note: 'edit' };
 
-    it('package supporter with coworker_upload may resubmit latest rejected', async () => {
+    it('package supporter with ai_hub_coworker_upload may resubmit latest rejected', async () => {
       versionRepo.findOne = jest.fn().mockImplementation(async ({ where }: any) => {
         if (where.id === VERSION_ID) {
           return {
@@ -253,7 +253,7 @@ describe('CoworkerUploadService', () => {
         submitted_by: OTHER_USER_ID,
       });
       packageRepo.findOne.mockResolvedValue({ id: PACKAGE_ID, is_deleted: false, created_by: OTHER_USER_ID });
-      permissionQuery.getUserPermissions.mockResolvedValue(['coworker_approve']);
+      permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_coworker_approve']);
       await expect(service.editVersion(VERSION_ID, dto as any, USER_ID)).rejects.toBeInstanceOf(ForbiddenException);
     });
 

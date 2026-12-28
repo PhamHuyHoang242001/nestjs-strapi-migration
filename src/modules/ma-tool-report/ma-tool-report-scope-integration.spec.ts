@@ -38,7 +38,7 @@ import type { DataScope } from '@common/authorization/types/data-scope.types';
 jest.mock('@common/infrastructure/redis.adapter');
 
 const TABLE = 'ma_tool_cstb_rpt_properties';
-const VIEW = 'ma_tool_report_view';
+const VIEW = 'perm_report_view';
 
 // Records andWhere fragments + bound params so the emitted predicate can be inspected.
 function makeScopeQb() {

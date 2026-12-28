@@ -4,7 +4,7 @@ Nguồn sự thật sau plan `plans/261009-1424-ai-hub-coworker/`. Bản vẽ c�
 
 4 workspace: skill, prompt, api-catalog, coworker. Mỗi WS **2 code**: `*_upload` + `*_approve`.
 
-**Ngoại lệ prompt:** upload mở cho mọi user login. `prompt_upload` vẫn còn trong DB nhưng không còn được kiểm tra; ở mọi rule bên dưới, `upload` của prompt luôn = true (create, bump, sửa rejected, diff, ẩn/hiện chỉ cần Bearer + check owner trong service). `my-permissions.canUpload` luôn `true`. Picker `GET /v1/asset-hub/users` chỉ cần Bearer.
+**Ngoại lệ prompt:** upload mở cho mọi user login. `ai_hub_prompt_library_upload` vẫn còn trong DB nhưng không còn được kiểm tra; ở mọi rule bên dưới, `upload` của prompt luôn = true (create, bump, sửa rejected, diff, ẩn/hiện chỉ cần Bearer + check owner trong service). `my-permissions.canUpload` luôn `true`. Picker `GET /v1/asset-hub/users` chỉ cần Bearer.
 
 ## Quyền runtime (sau helper)
 
@@ -16,7 +16,7 @@ Nguồn sự thật sau plan `plans/261009-1424-ai-hub-coworker/`. Bản vẽ c�
 | Sửa version pending | `PUT /versions/:vid` | **Chỉ SO** workspace đó (`rootId===0`). Supporter **không** |
 | Diff | `GET versions/:vid/diff` | submitter ∨ created_by ∨ approver |
 | Approve / reject | `POST approve` / `reject` | `*_approve` |
-| Skill: tải / xem trước zip của version **pending** | `GET versions/:vid/download`, `GET versions/:vid/files/preview?file=` | `skill_approve`. Chỉ version pending, package còn sống; khác → 404. Tên file `<slug>-pending-v<số sẽ nhận khi duyệt>.zip` |
+| Skill: tải / xem trước zip của version **pending** | `GET versions/:vid/download`, `GET versions/:vid/files/preview?file=` | `ai_hub_skill_package_approve`. Chỉ version pending, package còn sống; khác → 404. Tên file `<slug>-pending-v<số sẽ nhận khi duyệt>.zip` |
 | Ẩn/hiện | `PATCH /items/:id/status` | creator ∨ supporter ∨ SO (guard: upload ∨ approve) |
 | Đọc catalog active | GET items | Bearer. Inactive: own/supporter hoặc SO (approve không widen) |
 | My Version list | GET versions | submitter ∨ package `created_by` only. Supporter không thấy version người khác |
@@ -33,7 +33,7 @@ Supporter quản lý **độc lập**, không còn nhận `supporter_ids` trong 
 
 Response `isSo` (boolean) trên `GET items/:id` và `GET versions/:vid` của cả 4 WS = caller là SO workspace đó (FE dùng để hiện thao tác chỉ SO được làm).
 
-SO: child module `/asset-hub/skill|prompt|api-catalog|coworker`, `ROOT_OWNER_CONFIG` + `OWNER_ALL`, **không** `HIERARCHY_MAP` / records browser.
+SO: child module `/ai-asset-hub/skill-package|prompt-library|api-catalog|ai-coworker`, `ROOT_OWNER_CONFIG` + `OWNER_ALL`, **không** `HIERARCHY_MAP` / records browser.
 
 ## Coworker
 
@@ -46,4 +46,4 @@ Prefix `/v1/ai-hub/coworker`. Clone prompt, **không** download / usage_guide / 
 - Kiểu check theo `ai_hub_coworker_channels.type`: `prefix` (mặc định khi NULL) = URL, origin khớp 1 entry trong `domain` (Teams, Zalo); `suffix` = giá trị kết thúc bằng 1 entry (Outlook: `domain = '@vpbank.com.vn'`; entry bắt đầu `@` thì giá trị còn phải là email hợp lệ). Type lạ → 400.
 - Lookup GET `/channels` (`{ id, name, type, domains[] }`) `/models` Bearer.
 
-Seed test: `coworker_uploader` = `coworker_upload`; `coworker_approver` = `coworker_approve` **không** upload.
+Seed test: `coworker_uploader` = `ai_hub_coworker_upload`; `coworker_approver` = `ai_hub_coworker_approve` **không** upload.

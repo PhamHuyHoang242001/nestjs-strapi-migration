@@ -16,12 +16,12 @@ import { SortCamel, SortCamelParams } from '../common/decorators/sort-camel.deco
 // download cho toàn bộ document của program (mọi step), không cần upload.
 const DOCUMENT_READ_PERMS = [
   'bp_program_view',
-  'bp_program_upload',
+  'bp_program_upload_all',
   'bp_program_upload_recon',
   'bp_program_content_view',
 ];
-const DOCUMENT_UPLOAD_PERMS = ['bp_program_upload', 'bp_program_upload_recon'];
-const DOCUMENT_STATUS_PERMS = ['bp_program_upload', 'bp_program_upload_recon', 'bp_program_approve'];
+const DOCUMENT_UPLOAD_PERMS = ['bp_program_upload_all', 'bp_program_upload_recon'];
+const DOCUMENT_STATUS_PERMS = ['bp_program_upload_all', 'bp_program_upload_recon', 'bp_program_approve'];
 
 // Strapi parity: /bi-payment/document (flat), programId via @Query.
 // Guard order LOCKED. Service resolves per-program workstep scope and own-only
@@ -77,7 +77,7 @@ export class BiPaymentDocumentController {
   // POST /bi-payment/document/merge-file — Strapi mergeFile. Body { documentIds, mode, templateId }.
   @ApiOperation({ summary: 'Merge documents' })
   @Post('merge-file')
-  @RequirePermission('bp_program_upload')
+  @RequirePermission('bp_program_upload_all')
   merge(
     @Body() dto: { documentIds: number[]; mode: 'csv' | 'excel'; templateId: number },
     @Req() req: RequestWithInfo,
@@ -89,7 +89,7 @@ export class BiPaymentDocumentController {
   // GET /bi-payment/document/get-merged-status-reconcilation/:id — Strapi.
   @ApiOperation({ summary: 'Get merge status' })
   @Get('get-merged-status-reconcilation/:id')
-  @RequirePermission('bp_program_upload')
+  @RequirePermission('bp_program_upload_all')
   getMergeStatus(@Param('id') id: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number | undefined;
     return this.service.getMergeStatus(+id, adminFlag(req), userId);
@@ -98,7 +98,7 @@ export class BiPaymentDocumentController {
   // GET /bi-payment/document/download-merged-reconcilation/:id — Strapi.
   @ApiOperation({ summary: 'Download merged file' })
   @Get('download-merged-reconcilation/:id')
-  @RequirePermission('bp_program_upload')
+  @RequirePermission('bp_program_upload_all')
   downloadMerged(@Param('id') id: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number | undefined;
     return this.service.downloadMerged(+id, adminFlag(req), userId);

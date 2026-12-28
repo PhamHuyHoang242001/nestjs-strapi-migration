@@ -14,10 +14,10 @@ export const ALL_WORKSTEP_TYPES: readonly MaToolWorkstepType[] = Object.freeze(O
 // - RECON_FEEDBACK ("feedback" / bicc step): only upload (full).
 // confirm grants no document view — it only gates the final pic-confirm action.
 export const WORKSTEP_VIEW_CODES: Readonly<Record<MaToolWorkstepType, readonly string[]>> = Object.freeze({
-  [MaToolWorkstepType.PREPARE]: ['bp_program_upload', 'bp_program_approve'],
-  [MaToolWorkstepType.EX_PREPARE]: ['bp_program_upload', 'bp_program_approve'],
-  [MaToolWorkstepType.RECON_DATA]: ['bp_program_upload', 'bp_program_upload_recon'],
-  [MaToolWorkstepType.RECON_FEEDBACK]: ['bp_program_upload'],
+  [MaToolWorkstepType.PREPARE]: ['bp_program_upload_all', 'bp_program_approve'],
+  [MaToolWorkstepType.EX_PREPARE]: ['bp_program_upload_all', 'bp_program_approve'],
+  [MaToolWorkstepType.RECON_DATA]: ['bp_program_upload_all', 'bp_program_upload_recon'],
+  [MaToolWorkstepType.RECON_FEEDBACK]: ['bp_program_upload_all'],
 });
 
 // Read-only "see everything" code: holding it at a program grants full-view of

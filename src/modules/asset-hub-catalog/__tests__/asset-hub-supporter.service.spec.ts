@@ -34,7 +34,7 @@ function makeManager(opts: { pkg?: { id: number; created_by: number } | null; el
 function makeService(
   manager: unknown,
   currentSupporters: number[] = [SUPPORTER],
-  codes: string[] = ['skill_upload', 'prompt_upload', 'api_upload', 'coworker_upload'],
+  codes: string[] = ['ai_hub_skill_package_upload', 'ai_hub_prompt_library_upload', 'ai_hub_api_catalog_upload', 'ai_hub_coworker_upload'],
 ) {
   const dataSource = {
     transaction: jest.fn((cb: (m: unknown) => unknown) => cb(manager)),
@@ -65,9 +65,9 @@ describe('AssetHubSupporterService.replaceSupporters', () => {
         { id: 41, email: 'u41@x.vn' },
       ],
     });
-    // Package lock targets the workspace's own table; eligibility is checked against skill_upload.
+    // Package lock targets the workspace's own table; eligibility is checked against ai_hub_skill_package_upload.
     expect(calls.find((c) => c.sql.includes('FOR UPDATE'))?.sql).toContain('skill_packages');
-    expect(calls.find((c) => c.sql.includes('user_roles'))?.params[0]).toBe('skill_upload');
+    expect(calls.find((c) => c.sql.includes('user_roles'))?.params[0]).toBe('ai_hub_skill_package_upload');
   });
 
   it('a current supporter may replace (and may clear with [])', async () => {
@@ -104,12 +104,12 @@ describe('AssetHubSupporterService.replaceSupporters', () => {
     const { service, itemMeta } = makeService(manager);
 
     await expect(service.replaceSupporters('api-catalog', PACKAGE_ID, [40, 99], CREATOR)).rejects.toThrow(
-      new BadRequestException('INVALID_SUPPORTERS: users without api_upload: 99'),
+      new BadRequestException('INVALID_SUPPORTERS: users without ai_hub_api_catalog_upload: 99'),
     );
     expect(itemMeta.replaceSupporters).not.toHaveBeenCalled();
   });
 
-  it('prompt: only prompt_upload holders are eligible', async () => {
+  it('prompt: only ai_hub_prompt_library_upload holders are eligible', async () => {
     const { manager, calls } = makeManager({ eligibleIds: [99] });
     const { service, itemMeta } = makeService(manager);
 
@@ -117,16 +117,16 @@ describe('AssetHubSupporterService.replaceSupporters', () => {
 
     const eligibility = calls.find((c) => c.sql.includes('SELECT u.id FROM users u'));
     expect(eligibility?.sql).toContain('user_roles');
-    expect(eligibility?.params[0]).toBe('prompt_upload');
+    expect(eligibility?.params[0]).toBe('ai_hub_prompt_library_upload');
     expect(itemMeta.replaceSupporters).toHaveBeenCalledWith(manager, 'prompt', PACKAGE_ID, [99]);
   });
 
-  it('prompt: a user the picker would not show (no prompt_upload / deleted / no email) is rejected', async () => {
+  it('prompt: a user the picker would not show (no ai_hub_prompt_library_upload / deleted / no email) is rejected', async () => {
     const { manager } = makeManager({ eligibleIds: [] });
     const { service, itemMeta } = makeService(manager);
 
     await expect(service.replaceSupporters('prompt', PACKAGE_ID, [99], CREATOR)).rejects.toThrow(
-      new BadRequestException('INVALID_SUPPORTERS: users without prompt_upload: 99'),
+      new BadRequestException('INVALID_SUPPORTERS: users without ai_hub_prompt_library_upload: 99'),
     );
     expect(itemMeta.replaceSupporters).not.toHaveBeenCalled();
   });
@@ -158,16 +158,16 @@ describe('AssetHubSupporterService.listCandidates', () => {
     return service;
   }
 
-  it('skill: filters to skill_upload holders, binds keyword and paging', async () => {
+  it('skill: filters to ai_hub_skill_package_upload holders, binds keyword and paging', async () => {
     const { service, dataSource } = makeService({});
     const res = await stubList(service, dataSource).listCandidates('skill', { page: 2, limit: 10, search: ' ab ' }, CREATOR);
 
     const [countSql, countArgs] = dataSource.query.mock.calls[0] as [string, unknown[]];
     const [rowSql, rowArgs] = dataSource.query.mock.calls[1] as [string, unknown[]];
     expect(countSql).toContain('user_roles');
-    expect(countArgs).toEqual(['skill_upload', '%ab%']);
+    expect(countArgs).toEqual(['ai_hub_skill_package_upload', '%ab%']);
     expect(rowSql).toContain('LIMIT $3 OFFSET $4');
-    expect(rowArgs).toEqual(['skill_upload', '%ab%', 10, 10]);
+    expect(rowArgs).toEqual(['ai_hub_skill_package_upload', '%ab%', 10, 10]);
     expect(res).toEqual({ data: [{ id: 7, email: 'a@x.vn' }], meta: { total: 1, page: 2, limit: 10 } });
   });
 
@@ -179,15 +179,15 @@ describe('AssetHubSupporterService.listCandidates', () => {
     expect(countSql).toContain("u.status = 'active'");
   });
 
-  it('prompt: filters to prompt_upload holders like the other workspaces', async () => {
+  it('prompt: filters to ai_hub_prompt_library_upload holders like the other workspaces', async () => {
     const { service, dataSource } = makeService({});
     await stubList(service, dataSource).listCandidates('prompt', {}, CREATOR);
 
     const [countSql, countArgs] = dataSource.query.mock.calls[0] as [string, unknown[]];
     const [, rowArgs] = dataSource.query.mock.calls[1] as [string, unknown[]];
     expect(countSql).toContain('user_roles');
-    expect(countArgs).toEqual(['prompt_upload']);
-    expect(rowArgs).toEqual(['prompt_upload', 20, 0]);
+    expect(countArgs).toEqual(['ai_hub_prompt_library_upload']);
+    expect(rowArgs).toEqual(['ai_hub_prompt_library_upload', 20, 0]);
   });
 });
 
@@ -214,10 +214,10 @@ describe('supporter DTOs', () => {
 
 describe('AssetHubSupporterService upload permission by type', () => {
   it.each([
-    ['skill', 'skill_upload'],
-    ['prompt', 'prompt_upload'],
-    ['api-catalog', 'api_upload'],
-    ['coworker', 'coworker_upload'],
+    ['skill', 'ai_hub_skill_package_upload'],
+    ['prompt', 'ai_hub_prompt_library_upload'],
+    ['api-catalog', 'ai_hub_api_catalog_upload'],
+    ['coworker', 'ai_hub_coworker_upload'],
   ] as const)('%s: both endpoints need %s', async (type, code) => {
     const { manager } = makeManager({ eligibleIds: [40] });
     const denied = makeService(manager, [SUPPORTER], ['other_upload']);

@@ -11,7 +11,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { MaToolReportService } from './ma-tool-report.service';
 import { SearchMaToolReportDto } from './dto/search-ma-tool-report.dto';
 
-const VIEW = 'ma_tool_report_view';
+const VIEW = 'perm_report_view';
 
 // MA Tool CSTB report — read-only, explicit-only data scope.
 // Guard/interceptor order mirrors the diagnostic user controller exactly.

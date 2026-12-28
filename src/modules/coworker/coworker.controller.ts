@@ -49,7 +49,7 @@ export class CoworkerController {
 
   @ApiOperation({ summary: 'Coworker × skill reuse matrix (active packages only)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_upload')
+  @RequirePermission('ai_hub_coworker_upload')
   @Get('reuse-matrix')
   getReuseMatrix(@Query() q: ListReuseMatrixQueryDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
@@ -87,7 +87,7 @@ export class CoworkerController {
 
   @ApiOperation({ summary: 'Distinct submitters of pending coworker versions (approver-only)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_approve')
+  @RequirePermission('ai_hub_coworker_approve')
   @Get('reviews/submitters')
   listReviewSubmitters() {
     return this.queryService.listReviewSubmitters();
@@ -95,7 +95,7 @@ export class CoworkerController {
 
   @ApiOperation({ summary: 'Review queue (approver-only pending versions)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_approve')
+  @RequirePermission('ai_hub_coworker_approve')
   @Get('reviews')
   listReviews(@Query() q: ReviewQueryDto) {
     return this.queryService.listReviews(q);
@@ -119,7 +119,7 @@ export class CoworkerController {
 
   @ApiOperation({ summary: 'Get coworker diff (upload or approve)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_upload', 'coworker_approve')
+  @RequirePermission('ai_hub_coworker_upload', 'ai_hub_coworker_approve')
   @Get('versions/:vid/diff')
   getDiff(@Param('vid', ParseIntPipe) vid: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
@@ -138,7 +138,7 @@ export class CoworkerController {
   @ApiOperation({ summary: 'Create new coworker package' })
   @Post('items')
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_upload')
+  @RequirePermission('ai_hub_coworker_upload')
   async createItem(@Body() dto: CreateCoworkerPackageDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
@@ -148,7 +148,7 @@ export class CoworkerController {
   @ApiOperation({ summary: 'Submit new version of an existing coworker package' })
   @Put('items/:id/versions')
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_upload')
+  @RequirePermission('ai_hub_coworker_upload')
   async createVersion(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateCoworkerVersionDto,
@@ -162,7 +162,7 @@ export class CoworkerController {
   @ApiOperation({ summary: 'Edit a coworker version (submitter: latest rejected; SO: pending)' })
   @Put('versions/:vid')
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_upload', 'coworker_approve')
+  @RequirePermission('ai_hub_coworker_upload', 'ai_hub_coworker_approve')
   async editVersion(
     @Param('vid', ParseIntPipe) vid: number,
     @Body() dto: CreateCoworkerVersionDto,
@@ -176,7 +176,7 @@ export class CoworkerController {
   @ApiOperation({ summary: 'Approve a pending coworker version' })
   @Post('versions/:vid/approve')
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_approve')
+  @RequirePermission('ai_hub_coworker_approve')
   async approveVersion(@Param('vid', ParseIntPipe) vid: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
@@ -186,7 +186,7 @@ export class CoworkerController {
   @ApiOperation({ summary: 'Reject a pending coworker version' })
   @Post('versions/:vid/reject')
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_approve')
+  @RequirePermission('ai_hub_coworker_approve')
   async rejectVersion(
     @Param('vid', ParseIntPipe) vid: number,
     @Body() dto: RejectCoworkerVersionDto,
@@ -200,7 +200,7 @@ export class CoworkerController {
   @ApiOperation({ summary: 'Toggle coworker package active/inactive status' })
   @Patch('items/:id/status')
   @UseGuards(PermissionGuard)
-  @RequirePermission('coworker_upload', 'coworker_approve')
+  @RequirePermission('ai_hub_coworker_upload', 'ai_hub_coworker_approve')
   async toggleStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: ToggleStatusDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');

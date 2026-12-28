@@ -79,7 +79,7 @@ describe('CoworkerQueryService', () => {
   it('approver requesting status=inactive is scoped to own/supporter packages', async () => {
     const qb = makeQueryBuilder();
     packageRepo.createQueryBuilder = jest.fn().mockReturnValue(qb);
-    permissionQuery.getUserPermissions.mockResolvedValue(['coworker_approve']);
+    permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_coworker_approve']);
     await service.list({ page: 1, limit: 10, status: CoworkerPackageStatus.INACTIVE }, USER_ID);
     expect(qb.capturedParams.status).toBe(CoworkerPackageStatus.INACTIVE);
     expect(qb.capturedParams.viewerId).toBe(USER_ID);
@@ -107,7 +107,7 @@ describe('CoworkerQueryService', () => {
       active_version_id: VERSION_ID,
       active_version: { id: VERSION_ID, submitted_by: USER_ID, model_id: 1 },
     });
-    permissionQuery.getUserPermissions.mockResolvedValue(['coworker_upload']);
+    permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_coworker_upload']);
     const result = await service.detail(PACKAGE_ID, USER_ID);
     expect(result.isUpdate).toBe(true);
   });
@@ -122,7 +122,7 @@ describe('CoworkerQueryService', () => {
       active_version_id: VERSION_ID,
       active_version: { id: VERSION_ID, submitted_by: OTHER_USER_ID, model_id: 1 },
     });
-    permissionQuery.getUserPermissions.mockResolvedValue(['coworker_approve']);
+    permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_coworker_approve']);
     const result = await service.detail(PACKAGE_ID, USER_ID);
     expect(result.isUpdate).toBe(false);
   });
@@ -146,7 +146,7 @@ describe('CoworkerQueryService', () => {
       is_deleted: false,
       publisher_id: 1,
     });
-    permissionQuery.getUserPermissions.mockResolvedValue(['coworker_approve']);
+    permissionQuery.getUserPermissions.mockResolvedValue(['ai_hub_coworker_approve']);
     await expect(service.detail(PACKAGE_ID, USER_ID)).rejects.toBeInstanceOf(NotFoundException);
   });
 

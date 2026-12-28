@@ -12,24 +12,24 @@ describe('ApiCatalogController — perm mapping', () => {
   const getDataAccess = (prop: string): unknown =>
     Reflect.getMetadata(DATA_ACCESS_META_KEY, ApiCatalogController.prototype[prop]);
 
-  it('createItem carries api_upload', () => {
-    expect(getPerm('createItem')).toEqual(['api_upload']);
+  it('createItem carries ai_hub_api_catalog_upload', () => {
+    expect(getPerm('createItem')).toEqual(['ai_hub_api_catalog_upload']);
   });
 
-  it('createVersion carries api_upload', () => {
-    expect(getPerm('createVersion')).toEqual(['api_upload']);
+  it('createVersion carries ai_hub_api_catalog_upload', () => {
+    expect(getPerm('createVersion')).toEqual(['ai_hub_api_catalog_upload']);
   });
 
-  it('approveVersion carries api_approve', () => {
-    expect(getPerm('approveVersion')).toEqual(['api_approve']);
+  it('approveVersion carries ai_hub_api_catalog_approve', () => {
+    expect(getPerm('approveVersion')).toEqual(['ai_hub_api_catalog_approve']);
   });
 
-  it('rejectVersion carries api_approve', () => {
-    expect(getPerm('rejectVersion')).toEqual(['api_approve']);
+  it('rejectVersion carries ai_hub_api_catalog_approve', () => {
+    expect(getPerm('rejectVersion')).toEqual(['ai_hub_api_catalog_approve']);
   });
 
-  it('toggleStatus carries api_upload or api_approve', () => {
-    expect(getPerm('toggleStatus')).toEqual(['api_upload', 'api_approve']);
+  it('toggleStatus carries ai_hub_api_catalog_upload or ai_hub_api_catalog_approve', () => {
+    expect(getPerm('toggleStatus')).toEqual(['ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve']);
   });
 
   // BearerGuard-only routes must NOT have @RequirePermission (no guard code).
@@ -50,20 +50,20 @@ describe('ApiCatalogController — perm mapping', () => {
     expect(getPerm('getItem')).toBeUndefined();
   });
 
-  it('listReviews carries api_approve', () => {
-    expect(getPerm('listReviews')).toEqual(['api_approve']);
+  it('listReviews carries ai_hub_api_catalog_approve', () => {
+    expect(getPerm('listReviews')).toEqual(['ai_hub_api_catalog_approve']);
   });
 
-  it('listReviewSubmitters carries api_approve', () => {
-    expect(getPerm('listReviewSubmitters')).toEqual(['api_approve']);
+  it('listReviewSubmitters carries ai_hub_api_catalog_approve', () => {
+    expect(getPerm('listReviewSubmitters')).toEqual(['ai_hub_api_catalog_approve']);
   });
 
-  it('getDiff carries api_upload or api_approve', () => {
-    expect(getPerm('getDiff')).toEqual(['api_upload', 'api_approve']);
+  it('getDiff carries ai_hub_api_catalog_upload or ai_hub_api_catalog_approve', () => {
+    expect(getPerm('getDiff')).toEqual(['ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve']);
   });
 
-  it('editVersion carries api_upload or api_approve', () => {
-    expect(getPerm('editVersion')).toEqual(['api_upload', 'api_approve']);
+  it('editVersion carries ai_hub_api_catalog_upload or ai_hub_api_catalog_approve', () => {
+    expect(getPerm('editVersion')).toEqual(['ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve']);
   });
 
   it('getVersion has no RequirePermission metadata (service-layer authz only)', () => {

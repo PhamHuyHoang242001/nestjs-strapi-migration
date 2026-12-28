@@ -12,28 +12,28 @@ describe('SkillPackageController — perm mapping', () => {
   const getDataAccess = (prop: string): unknown =>
     Reflect.getMetadata(DATA_ACCESS_META_KEY, SkillPackageController.prototype[prop]);
 
-  it('createItem carries skill_upload', () => {
-    expect(getPerm('createItem')).toEqual(['skill_upload']);
+  it('createItem carries ai_hub_skill_package_upload', () => {
+    expect(getPerm('createItem')).toEqual(['ai_hub_skill_package_upload']);
   });
 
-  it('createVersion carries skill_upload', () => {
-    expect(getPerm('createVersion')).toEqual(['skill_upload']);
+  it('createVersion carries ai_hub_skill_package_upload', () => {
+    expect(getPerm('createVersion')).toEqual(['ai_hub_skill_package_upload']);
   });
 
-  it.each(['downloadPendingVersionZip', 'previewPendingVersionZipFile'])('%s is approver-only (skill_approve)', (prop) => {
-    expect(getPerm(prop)).toEqual(['skill_approve']);
+  it.each(['downloadPendingVersionZip', 'previewPendingVersionZipFile'])('%s is approver-only (ai_hub_skill_package_approve)', (prop) => {
+    expect(getPerm(prop)).toEqual(['ai_hub_skill_package_approve']);
   });
 
-  it('approveVersion carries skill_approve', () => {
-    expect(getPerm('approveVersion')).toEqual(['skill_approve']);
+  it('approveVersion carries ai_hub_skill_package_approve', () => {
+    expect(getPerm('approveVersion')).toEqual(['ai_hub_skill_package_approve']);
   });
 
-  it('rejectVersion carries skill_approve', () => {
-    expect(getPerm('rejectVersion')).toEqual(['skill_approve']);
+  it('rejectVersion carries ai_hub_skill_package_approve', () => {
+    expect(getPerm('rejectVersion')).toEqual(['ai_hub_skill_package_approve']);
   });
 
-  it('toggleStatus carries skill_upload or skill_approve', () => {
-    expect(getPerm('toggleStatus')).toEqual(['skill_upload', 'skill_approve']);
+  it('toggleStatus carries ai_hub_skill_package_upload or ai_hub_skill_package_approve', () => {
+    expect(getPerm('toggleStatus')).toEqual(['ai_hub_skill_package_upload', 'ai_hub_skill_package_approve']);
   });
 
   // BearerGuard-only routes must NOT have @RequirePermission (no guard code).
@@ -50,24 +50,32 @@ describe('SkillPackageController — perm mapping', () => {
     expect(getPerm('getItem')).toBeUndefined();
   });
 
-  it('previewZipFile has no RequirePermission metadata (auth-only, same as download)', () => {
+  it('downloadZip accepts the download, upload or approve code', () => {
+    expect(getPerm('downloadZip')).toEqual([
+      'ai_hub_skill_package_download',
+      'ai_hub_skill_package_upload',
+      'ai_hub_skill_package_approve',
+    ]);
+  });
+
+  it('previewZipFile has no RequirePermission metadata (auth-only, part of the detail page)', () => {
     expect(getPerm('previewZipFile')).toBeUndefined();
   });
 
-  it('listReviews carries skill_approve', () => {
-    expect(getPerm('listReviews')).toEqual(['skill_approve']);
+  it('listReviews carries ai_hub_skill_package_approve', () => {
+    expect(getPerm('listReviews')).toEqual(['ai_hub_skill_package_approve']);
   });
 
-  it('listReviewSubmitters carries skill_approve', () => {
-    expect(getPerm('listReviewSubmitters')).toEqual(['skill_approve']);
+  it('listReviewSubmitters carries ai_hub_skill_package_approve', () => {
+    expect(getPerm('listReviewSubmitters')).toEqual(['ai_hub_skill_package_approve']);
   });
 
-  it('getDiff carries skill_upload or skill_approve', () => {
-    expect(getPerm('getDiff')).toEqual(['skill_upload', 'skill_approve']);
+  it('getDiff carries ai_hub_skill_package_upload or ai_hub_skill_package_approve', () => {
+    expect(getPerm('getDiff')).toEqual(['ai_hub_skill_package_upload', 'ai_hub_skill_package_approve']);
   });
 
-  it('editVersion carries skill_upload or skill_approve', () => {
-    expect(getPerm('editVersion')).toEqual(['skill_upload', 'skill_approve']);
+  it('editVersion carries ai_hub_skill_package_upload or ai_hub_skill_package_approve', () => {
+    expect(getPerm('editVersion')).toEqual(['ai_hub_skill_package_upload', 'ai_hub_skill_package_approve']);
   });
 
   it('getVersion has no RequirePermission metadata (service-layer authz only)', () => {

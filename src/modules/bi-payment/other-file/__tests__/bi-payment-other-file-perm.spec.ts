@@ -11,20 +11,20 @@ describe('BiPaymentOtherFileController perm mapping', () => {
     Reflect.getMetadata(DATA_ACCESS_META_KEY, BiPaymentOtherFileController.prototype[prop]);
 
   it('search opens with view while preserving upload-only backward compatibility', () =>
-    expect(getPerm('search')).toEqual(['bp_program_view', 'bp_program_upload']));
+    expect(getPerm('search')).toEqual(['bp_program_view', 'bp_program_upload_all']));
   it('search resolves content capability in the service instead of one-code data-access metadata', () =>
     expect(getDataAccess('search')).toBeUndefined());
-  it('userCreated gắn bp_program_upload', () => expect(getPerm('userCreated')).toEqual(['bp_program_upload']));
-  it('upload gắn bp_program_upload', () => expect(getPerm('upload')).toEqual(['bp_program_upload']));
-  it('delete gắn bp_program_upload', () => expect(getPerm('delete')).toEqual(['bp_program_upload']));
-  it('downloadMultiple gắn bp_program_upload', () =>
-    expect(getPerm('downloadMultiple')).toEqual(['bp_program_upload']));
+  it('userCreated gắn bp_program_upload_all', () => expect(getPerm('userCreated')).toEqual(['bp_program_upload_all']));
+  it('upload gắn bp_program_upload_all', () => expect(getPerm('upload')).toEqual(['bp_program_upload_all']));
+  it('delete gắn bp_program_upload_all', () => expect(getPerm('delete')).toEqual(['bp_program_upload_all']));
+  it('downloadMultiple gắn bp_program_upload_all', () =>
+    expect(getPerm('downloadMultiple')).toEqual(['bp_program_upload_all']));
   it.each(['userCreated', 'downloadMultiple', 'upload', 'delete'])(
     '%s resolves upload records at the program level',
     (method) => {
       expect(getDataAccess(method)).toEqual({
         tableName: 'bi_payment_programs',
-        permissionCode: 'bp_program_upload',
+        permissionCode: 'bp_program_upload_all',
       });
     },
   );
@@ -45,7 +45,7 @@ describe('BiPaymentOtherFileService program scope', () => {
     const service = new (BiPaymentOtherFileService as any)(repo, {}, stepScope);
 
     await expect((service as any).list({ programId: 7 }, null, 5, { isAdmin: false })).resolves.toEqual([]);
-    expect(stepScope.hasProgramCapability).toHaveBeenCalledWith(5, 7, 'bp_program_upload');
+    expect(stepScope.hasProgramCapability).toHaveBeenCalledWith(5, 7, 'bp_program_upload_all');
     expect(repo.createQueryBuilder).not.toHaveBeenCalled();
   });
 

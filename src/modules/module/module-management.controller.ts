@@ -1,6 +1,7 @@
 import { PaginationDecorator, PaginationParams } from '@common/decorators/pagination.decorator';
 import { Sort, SortParams } from '@common/decorators/sort.decorator';
 import { BearerGuard, IsMaintenanceGuard } from '@common/guards';
+import { IsSuperAdminGuard } from '@common/guards/is-super-admin.guard';
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CreateModuleDto } from './dto/create-module.dto';
@@ -50,7 +51,7 @@ export class ModuleManagementController {
   @ApiBody({ type: CreateModuleDto })
   @Post('create')
   @HttpCode(200)
-  @UseGuards(BearerGuard, IsMaintenanceGuard)
+  @UseGuards(BearerGuard, IsMaintenanceGuard, IsSuperAdminGuard)
   create(@Body() body: CreateModuleDto) {
     return this.moduleManagementService.create(body);
   }
@@ -58,14 +59,14 @@ export class ModuleManagementController {
   @ApiOperation({ summary: 'Update module' })
   @ApiBody({ type: UpdateModuleDto })
   @Put('update/:id')
-  @UseGuards(BearerGuard, IsMaintenanceGuard)
+  @UseGuards(BearerGuard, IsMaintenanceGuard, IsSuperAdminGuard)
   update(@Param('id') id: number, @Body() body: UpdateModuleDto) {
     return this.moduleManagementService.update(id, body);
   }
 
   @ApiOperation({ summary: 'Delete module' })
   @Delete('delete/:id')
-  @UseGuards(BearerGuard, IsMaintenanceGuard)
+  @UseGuards(BearerGuard, IsMaintenanceGuard, IsSuperAdminGuard)
   delete(@Param('id') id: number) {
     return this.moduleManagementService.delete(id);
   }

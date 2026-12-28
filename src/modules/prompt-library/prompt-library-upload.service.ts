@@ -69,7 +69,7 @@ export class PromptLibraryUploadService {
       !canBumpPackage({
         userId,
         createdBy,
-        hasUpload: codes.includes('prompt_upload'),
+        hasUpload: codes.includes('ai_hub_prompt_library_upload'),
         supporterIds,
       })
     ) {
@@ -448,8 +448,8 @@ export class PromptLibraryUploadService {
   async getMyPermissions(userId: number) {
     const codes = await this.permissionQuery.getUserPermissions(userId);
     return {
-      canUpload: codes.includes('prompt_upload'),
-      canApprove: codes.includes('prompt_approve'),
+      canUpload: codes.includes('ai_hub_prompt_library_upload'),
+      canApprove: codes.includes('ai_hub_prompt_library_approve'),
       isWorkspaceSO: await this.isPromptSo(userId),
     };
   }

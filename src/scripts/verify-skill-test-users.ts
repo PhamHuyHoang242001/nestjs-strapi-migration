@@ -8,8 +8,8 @@ import { DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD, DB_NAME } from '@configurat
 
 const EXPECTED: Record<string, string[]> = {
   'skill.viewer@vpbank.com.vn': [],
-  'skill.uploader@vpbank.com.vn': ['skill_upload'],
-  'skill.approver@vpbank.com.vn': ['skill_upload', 'skill_approve'],
+  'skill.uploader@vpbank.com.vn': ['ai_hub_skill_package_upload'],
+  'skill.approver@vpbank.com.vn': ['ai_hub_skill_package_upload', 'ai_hub_skill_package_approve'],
 };
 
 async function main(): Promise<void> {
@@ -29,7 +29,7 @@ async function main(): Promise<void> {
            JOIN roles_permissions rp ON rp.role_id = r.id AND rp.deleted_at IS NULL
            JOIN permission p ON p.id = rp.permission_id AND p.is_active = true AND p.deleted_at IS NULL
           WHERE u.email = $1 AND u.status = 'active' AND u.deleted_at IS NULL
-            AND p.code IN ('skill_upload','skill_approve')`,
+            AND p.code IN ('ai_hub_skill_package_upload','ai_hub_skill_package_approve')`,
         [email],
       )) as Array<{ code: string }>;
       const got = rows.map((r) => r.code).sort();

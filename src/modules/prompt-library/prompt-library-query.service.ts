@@ -285,7 +285,7 @@ export class PromptLibraryQueryService {
 
     // Resolve caller permissions once (per-user TTL cache upstream).
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canUpload = codes.includes('prompt_upload');
+    const canUpload = codes.includes('ai_hub_prompt_library_upload');
     const isOwner = pkg.created_by === userId;
     const isSo = await this.isPromptSo(userId);
     const supporterRows = await this.metaRead.getSupportersByPackageIds('prompt', [pkg.id]);
@@ -409,7 +409,7 @@ export class PromptLibraryQueryService {
     const total = Number(countRows[0]?.total ?? 0);
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canUpload = codes.includes('prompt_upload');
+    const canUpload = codes.includes('ai_hub_prompt_library_upload');
 
     const limitIdx = rowParams.push(pageSize);
     const offsetIdx = rowParams.push((page - 1) * pageSize);
@@ -547,7 +547,7 @@ export class PromptLibraryQueryService {
     if (!pkg) throw new NotFoundException('Prompt package not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canApprove = codes.includes('prompt_approve');
+    const canApprove = codes.includes('ai_hub_prompt_library_approve');
     const canAccess = canAccessAiHubVersion({
       userId,
       submittedBy: version.submitted_by,
@@ -592,7 +592,7 @@ export class PromptLibraryQueryService {
     // Version detail carries the full usage guide: this endpoint already 403s anyone who is not the
     // submitter, the package creator, or an approver, so no extra scrub is needed here.
     const meta = await this.loadPackageMeta([pkg], [version.id]);
-    const isUpdate = await this.resolveIsUpdate(pkg.id, version, codes.includes('prompt_upload'));
+    const isUpdate = await this.resolveIsUpdate(pkg.id, version, codes.includes('ai_hub_prompt_library_upload'));
     return {
       package: {
         id: pkg.id,
@@ -620,7 +620,7 @@ export class PromptLibraryQueryService {
   }
 
   // Diff: return base (active version prompt_content or null) and incoming (target version content).
-  // Controller already requires prompt_upload OR prompt_approve. Row-ownership: submitter, creator, or approver.
+  // Controller already requires ai_hub_prompt_library_upload OR ai_hub_prompt_library_approve. Row-ownership: submitter, creator, or approver.
   async getDiff(versionId: number, userId: number) {
     const version = await this.versionRepo.findOne({
       where: { id: versionId, is_deleted: false },
@@ -628,7 +628,7 @@ export class PromptLibraryQueryService {
     if (!version) throw new NotFoundException('Prompt version not found');
 
     const codes = await this.permissionQuery.getUserPermissions(userId);
-    const canApprove = codes.includes('prompt_approve');
+    const canApprove = codes.includes('ai_hub_prompt_library_approve');
     const pkg = await this.packageRepo.findOne({
       where: { id: version.prompt_package_id },
     });
@@ -652,7 +652,7 @@ export class PromptLibraryQueryService {
 
     // Resolve the submitter email so the review screen shows "Submitted by" as email, not a raw id.
     const emailMap = await this.resolveEmails([version.submitted_by]);
-    const isUpdate = pkg ? await this.resolveIsUpdate(pkg.id, version, codes.includes('prompt_upload')) : false;
+    const isUpdate = pkg ? await this.resolveIsUpdate(pkg.id, version, codes.includes('ai_hub_prompt_library_upload')) : false;
 
     return {
       base: baseContent,

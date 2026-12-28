@@ -12,15 +12,15 @@ describe('BiPaymentCategoryController perm mapping', () => {
     expect(getPerm('search')).toEqual(['bp_project_view']);
   });
 
-  it('create gắn bp_project_create | bp_project_edit (OR)', () => {
-    expect(getPerm('create')).toEqual(['bp_project_create', 'bp_project_edit']);
+  it('create gắn bp_project_create | bp_project_update (OR)', () => {
+    expect(getPerm('create')).toEqual(['bp_project_create', 'bp_project_update']);
   });
 
-  it('delete gắn bp_project_create | bp_project_edit (OR)', () => {
-    expect(getPerm('delete')).toEqual(['bp_project_create', 'bp_project_edit']);
+  it('delete gắn bp_project_create | bp_project_update (OR)', () => {
+    expect(getPerm('delete')).toEqual(['bp_project_create', 'bp_project_update']);
   });
 
-  it('deleteMany gắn bp_project_create | bp_project_edit (OR)', () => {
-    expect(getPerm('deleteMany')).toEqual(['bp_project_create', 'bp_project_edit']);
+  it('deleteMany gắn bp_project_create | bp_project_update (OR)', () => {
+    expect(getPerm('deleteMany')).toEqual(['bp_project_create', 'bp_project_update']);
   });
 });

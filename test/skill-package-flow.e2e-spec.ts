@@ -101,8 +101,8 @@ describe('SkillPackage full flow (e2e, real DB): upload -> approve -> view', () 
   let app: INestApplication;
   let ds: DataSource;
 
-  let uploader: any; // holds skill_upload
-  let approver: any; // holds skill_approve
+  let uploader: any; // holds ai_hub_skill_package_upload
+  let approver: any; // holds ai_hub_skill_package_approve
   let outsider: any; // no skill perms
   const seededUserIds: number[] = [];
   const seededRoleIds: number[] = [];
@@ -190,8 +190,8 @@ describe('SkillPackage full flow (e2e, real DB): upload -> approve -> view', () 
     approver = await seedUser({ username: `${PREFIX}approver`, email: `${PREFIX}approver@test.local`.toLowerCase() });
     outsider = await seedUser({ username: `${PREFIX}outsider`, email: `${PREFIX}outsider@test.local`.toLowerCase() });
 
-    await grantCode(uploader, `${PREFIX}ROLE_UPLOAD`, 'skill_upload');
-    await grantCode(approver, `${PREFIX}ROLE_APPROVE`, 'skill_approve');
+    await grantCode(uploader, `${PREFIX}ROLE_UPLOAD`, 'ai_hub_skill_package_upload');
+    await grantCode(approver, `${PREFIX}ROLE_APPROVE`, 'ai_hub_skill_package_approve');
   });
 
   afterAll(async () => {
@@ -220,7 +220,7 @@ describe('SkillPackage full flow (e2e, real DB): upload -> approve -> view', () 
     expect(out.body).toEqual({ canUpload: false, canApprove: false });
   });
 
-  it('rejects upload from a user lacking skill_upload (403)', async () => {
+  it('rejects upload from a user lacking ai_hub_skill_package_upload (403)', async () => {
     await uploadReq(outsider, `${BASE}/items`,
       { name: `${PREFIX}denied`, short_description: 'no perm', category: 'general' }, [], skillMd('# denied\n'))
       .expect(403);
@@ -284,7 +284,7 @@ describe('SkillPackage full flow (e2e, real DB): upload -> approve -> view', () 
     await as(outsider).get(`${BASE}/versions/${versionOneId}/diff`).expect(403);
   });
 
-  it('5) uploader (no skill_approve) cannot approve (403); state unchanged', async () => {
+  it('5) uploader (no ai_hub_skill_package_approve) cannot approve (403); state unchanged', async () => {
     await as(uploader).post(`${BASE}/versions/${versionOneId}/approve`).expect(403);
     const ver = await repo('SkillVersion').findOne({ where: { id: versionOneId } });
     expect((ver as any).state).toBe('pending');

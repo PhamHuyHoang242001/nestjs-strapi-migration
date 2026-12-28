@@ -56,7 +56,7 @@
   <body>
     <h1>Phân quyền Skill (hiện tại)</h1>
     <p>
-      Skill chỉ có <strong>2 code</strong>: <code>skill_upload</code>, <code>skill_approve</code>. Không có
+      Skill chỉ có <strong>2 code</strong>: <code>ai_hub_skill_package_upload</code>, <code>ai_hub_skill_package_approve</code>. Không có
       <code>skill_view</code> / <code>skill_edit</code> / <code>skill_delete</code>.
     </p>
     <p>
@@ -68,8 +68,8 @@
     <pre class="mermaid">
 flowchart TB
   subgraph codes["2 code"]
-    U[skill_upload]
-    A[skill_approve]
+    U[ai_hub_skill_package_upload]
+    A[ai_hub_skill_package_approve]
   end
 
   subgraph roles["Role seed"]
@@ -104,7 +104,7 @@ flowchart TB
         </tr>
         <tr>
           <td>Skill Uploader</td>
-          <td><code>skill_upload</code></td>
+          <td><code>ai_hub_skill_package_upload</code></td>
           <td>
             Tạo skill; <strong>edit skill</strong> (tạo version mới) trên package mình tạo; sửa version
             <strong>rejected</strong> newest (mình submit hoặc mình tạo package)
@@ -112,7 +112,7 @@ flowchart TB
         </tr>
         <tr>
           <td>Skill Approver</td>
-          <td><code>skill_upload</code> và <code>skill_approve</code></td>
+          <td><code>ai_hub_skill_package_upload</code> và <code>ai_hub_skill_package_approve</code></td>
           <td>
             Mọi việc của uploader trên <strong>mọi</strong> package + duyệt, sửa <strong>pending</strong> (bỏ
             qua zip), ẩn/hiện package, xem inactive
@@ -132,18 +132,18 @@ flowchart TB
       <tbody>
         <tr>
           <td><code>GET /items</code></td>
-          <td>Active. <code>status=inactive</code> chỉ người có <code>skill_approve</code></td>
+          <td>Active. <code>status=inactive</code> chỉ người có <code>ai_hub_skill_package_approve</code></td>
         </tr>
         <tr>
           <td><code>GET /items/:id</code></td>
           <td>
-            Active: mọi user login. Inactive: người tạo package hoặc <code>skill_approve</code>.
+            Active: mọi user login. Inactive: người tạo package hoặc <code>ai_hub_skill_package_approve</code>.
             <code>isUpdate</code> = nút edit skill = tạo version mới
           </td>
         </tr>
         <tr>
           <td><code>GET /items/:id/download</code>, <code>/files/preview</code></td>
-          <td>Cùng rule inactive như detail. Preview chỉ <code>skill.md</code> / <code>README.md</code></td>
+          <td>Tải zip cần <code>ai_hub_skill_package_download</code>, <code>_upload</code> hoặc <code>_approve</code>; preview mọi user login. Cùng rule inactive như detail. Preview chỉ <code>skill.md</code> / <code>README.md</code></td>
         </tr>
         <tr>
           <td><code>GET /versions</code></td>
@@ -151,7 +151,7 @@ flowchart TB
         </tr>
         <tr>
           <td><code>GET /versions/:vid</code></td>
-          <td>Submitter hoặc người tạo package hoặc <code>skill_approve</code></td>
+          <td>Submitter hoặc người tạo package hoặc <code>ai_hub_skill_package_approve</code></td>
         </tr>
         <tr>
           <td><code>GET /versions/:vid/diff</code></td>
@@ -159,7 +159,7 @@ flowchart TB
         </tr>
         <tr>
           <td><code>GET /reviews</code></td>
-          <td>Guard <code>skill_approve</code></td>
+          <td>Guard <code>ai_hub_skill_package_approve</code></td>
         </tr>
       </tbody>
     </table>
@@ -178,14 +178,14 @@ flowchart TB
         <tr>
           <td>Tạo skill</td>
           <td><code>POST /items</code></td>
-          <td><code>skill_upload</code></td>
+          <td><code>ai_hub_skill_package_upload</code></td>
           <td>—</td>
         </tr>
         <tr>
           <td><strong>Edit skill = tạo version mới</strong></td>
           <td><code>PUT /items/:id/versions</code></td>
-          <td><code>skill_upload</code></td>
-          <td>Người tạo package hoặc có <code>skill_approve</code>. 409 nếu đang có pending</td>
+          <td><code>ai_hub_skill_package_upload</code></td>
+          <td>Người tạo package hoặc có <code>ai_hub_skill_package_approve</code>. 409 nếu đang có pending</td>
         </tr>
         <tr>
           <td>Sửa version đã có</td>
@@ -199,13 +199,13 @@ flowchart TB
         <tr>
           <td>Approve / reject</td>
           <td><code>POST .../approve</code>, <code>.../reject</code></td>
-          <td><code>skill_approve</code></td>
+          <td><code>ai_hub_skill_package_approve</code></td>
           <td>Chỉ version pending</td>
         </tr>
         <tr>
           <td>Ẩn/hiện package</td>
           <td><code>PATCH /items/:id/status</code></td>
-          <td><code>skill_approve</code></td>
+          <td><code>ai_hub_skill_package_approve</code></td>
           <td><code>active</code> / <code>inactive</code></td>
         </tr>
       </tbody>

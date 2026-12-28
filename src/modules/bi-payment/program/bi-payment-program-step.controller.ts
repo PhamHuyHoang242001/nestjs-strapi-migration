@@ -38,8 +38,8 @@ export class BiPaymentProgramStepController {
   // (Strapi next_step nằm trong next-step handler; giữ endpoint này cho frontend mới.)
   @ApiOperation({ summary: 'Chuyển bước program (next_step)' })
   @Patch('next-step/:id')
-  @RequirePermission('bp_program_edit')
-  @RequireDataAccess(TABLE, 'bp_program_edit')
+  @RequirePermission('bp_program_update')
+  @RequireDataAccess(TABLE, 'bp_program_update')
   nextStep(@Param('id') id: number, @Body() dto: NextStepDto, @Req() req: RequestWithInfo) {
     return this.service.nextStep(+id, dto, req.info?.dataScope ?? null);
   }
@@ -47,8 +47,8 @@ export class BiPaymentProgramStepController {
   // ── Workstep PATCH (Strapi parity: /program/<step>-workstep/:id) ──
   @ApiOperation({ summary: 'Màn Chuẩn bị — cập nhật workstep' })
   @Patch('preparing-workstep/:id')
-  @RequirePermission('bp_program_edit')
-  @RequireDataAccess(TABLE, 'bp_program_edit')
+  @RequirePermission('bp_program_update')
+  @RequireDataAccess(TABLE, 'bp_program_update')
   updatePreparingWorkstep(
     @Param('id') id: number,
     @Body() dto: UpdatePreparingWorkstepDto,
@@ -63,8 +63,8 @@ export class BiPaymentProgramStepController {
 
   @ApiOperation({ summary: 'Màn Tính toán — cập nhật workstep' })
   @Patch('calculating-workstep/:id')
-  @RequirePermission('bp_program_edit')
-  @RequireDataAccess(TABLE, 'bp_program_edit')
+  @RequirePermission('bp_program_update')
+  @RequireDataAccess(TABLE, 'bp_program_update')
   updateCalculatingWorkstep(
     @Param('id') id: number,
     @Body() dto: UpdateCalculatingWorkstepDto,
@@ -79,8 +79,8 @@ export class BiPaymentProgramStepController {
 
   @ApiOperation({ summary: 'Màn Tra soát (BICC) — cập nhật workstep' })
   @Patch('reconciliation-workstep/:id')
-  @RequirePermission('bp_program_edit')
-  @RequireDataAccess(TABLE, 'bp_program_edit')
+  @RequirePermission('bp_program_update')
+  @RequireDataAccess(TABLE, 'bp_program_update')
   updateReconciliationWorkstep(
     @Param('id') id: number,
     @Body() dto: UpdateReconciliationWorkstepDto,
@@ -95,8 +95,8 @@ export class BiPaymentProgramStepController {
 
   @ApiOperation({ summary: 'Màn Waiting-for-approval — cập nhật workstep' })
   @Patch('waiting-for-approval-workstep/:id')
-  @RequirePermission('bp_program_edit')
-  @RequireDataAccess(TABLE, 'bp_program_edit')
+  @RequirePermission('bp_program_update')
+  @RequireDataAccess(TABLE, 'bp_program_update')
   updateWaitingForApprovalWorkstep(
     @Param('id') id: number,
     @Body() dto: UpdateWaitingForApprovalWorkstepDto,

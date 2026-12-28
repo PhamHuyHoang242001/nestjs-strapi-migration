@@ -10,15 +10,15 @@ describe('BiPaymentProgramStepController perm mapping', () => {
   const getPerm = (prop: string): string[] | undefined =>
     Reflect.getMetadata(PERMISSION_META_KEY, BiPaymentProgramStepController.prototype[prop]);
 
-  it('nextStep gắn bp_program_edit', () => expect(getPerm('nextStep')).toEqual(['bp_program_edit']));
-  it('updatePreparingWorkstep gắn bp_program_edit', () =>
-    expect(getPerm('updatePreparingWorkstep')).toEqual(['bp_program_edit']));
-  it('updateCalculatingWorkstep gắn bp_program_edit', () =>
-    expect(getPerm('updateCalculatingWorkstep')).toEqual(['bp_program_edit']));
-  it('updateReconciliationWorkstep gắn bp_program_edit', () =>
-    expect(getPerm('updateReconciliationWorkstep')).toEqual(['bp_program_edit']));
-  it('updateWaitingForApprovalWorkstep gắn bp_program_edit', () =>
-    expect(getPerm('updateWaitingForApprovalWorkstep')).toEqual(['bp_program_edit']));
+  it('nextStep gắn bp_program_update', () => expect(getPerm('nextStep')).toEqual(['bp_program_update']));
+  it('updatePreparingWorkstep gắn bp_program_update', () =>
+    expect(getPerm('updatePreparingWorkstep')).toEqual(['bp_program_update']));
+  it('updateCalculatingWorkstep gắn bp_program_update', () =>
+    expect(getPerm('updateCalculatingWorkstep')).toEqual(['bp_program_update']));
+  it('updateReconciliationWorkstep gắn bp_program_update', () =>
+    expect(getPerm('updateReconciliationWorkstep')).toEqual(['bp_program_update']));
+  it('updateWaitingForApprovalWorkstep gắn bp_program_update', () =>
+    expect(getPerm('updateWaitingForApprovalWorkstep')).toEqual(['bp_program_update']));
   it('picConfirmFinalLink gắn bp_program_confirm', () =>
     expect(getPerm('picConfirmFinalLink')).toEqual(['bp_program_confirm']));
 

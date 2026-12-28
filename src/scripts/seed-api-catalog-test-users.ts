@@ -23,8 +23,8 @@ interface AccountSpec {
 
 const ACCOUNTS: AccountSpec[] = [
   { username: 'api_viewer', email: 'api.viewer@vpbank.com.vn', fullName: 'API Viewer', roleName: 'API Viewer', codes: [] },
-  { username: 'api_uploader', email: 'api.uploader@vpbank.com.vn', fullName: 'API Uploader', roleName: 'API Uploader', codes: ['api_upload'] },
-  { username: 'api_approver', email: 'api.approver@vpbank.com.vn', fullName: 'API Approver', roleName: 'API Approver', codes: ['api_upload', 'api_approve'] },
+  { username: 'api_uploader', email: 'api.uploader@vpbank.com.vn', fullName: 'API Uploader', roleName: 'API Uploader', codes: ['ai_hub_api_catalog_upload'] },
+  { username: 'api_approver', email: 'api.approver@vpbank.com.vn', fullName: 'API Approver', roleName: 'API Approver', codes: ['ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve'] },
 ];
 
 // Some deployments use singular/plural table names; resolve the live one (mirrors the
@@ -59,11 +59,11 @@ async function main(): Promise<void> {
 
       // Resolve prompt permission ids by code.
       const permRows = (await m.query(
-        `SELECT id, code FROM ${permTable} WHERE code IN ('api_upload','api_approve') AND is_active = true AND deleted_at IS NULL`,
+        `SELECT id, code FROM ${permTable} WHERE code IN ('ai_hub_api_catalog_upload','ai_hub_api_catalog_approve') AND is_active = true AND deleted_at IS NULL`,
       )) as Array<{ id: number; code: string }>;
       const permId: Record<string, number> = {};
       for (const r of permRows) permId[r.code] = Number(r.id);
-      for (const code of ['api_upload', 'api_approve']) {
+      for (const code of ['ai_hub_api_catalog_upload', 'ai_hub_api_catalog_approve']) {
         if (!permId[code]) throw new Error(`Permission '${code}' not found in ${permTable} — run the api-catalog migrations first.`);
       }
 

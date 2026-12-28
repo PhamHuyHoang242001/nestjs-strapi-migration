@@ -86,9 +86,11 @@ export class SkillPackageController {
   }
 
   // GET /v1/skill/items/:id/download — stream the active version's zip as an attachment.
-  // Auth = controller-level BearerGuard; any authenticated user may download an active package
+  // Needs the download code; uploaders and approvers already work with these files, so their codes pass too
   // (inactive packages are downloadable only by owner/supporter/SO — enforced in resolveActiveZip).
   @ApiOperation({ summary: "Download the active skill version's zip archive" })
+  @UseGuards(PermissionGuard)
+  @RequirePermission('ai_hub_skill_package_download', 'ai_hub_skill_package_upload', 'ai_hub_skill_package_approve')
   @Get('items/:id/download')
   async downloadZip(@Param('id', ParseIntPipe) id: number, @Req() req: RequestWithInfo, @Res() res: Response) {
     const userId = req.info?.user?.id as number;
@@ -98,7 +100,7 @@ export class SkillPackageController {
     this.streamZipAttachment(res, fileUrl, buildDownloadFilename(name, versionNo, 'zip', 'skill'));
   }
 
-  // GET /v1/skill/items/:id/files/preview — utf-8 file inside the active zip. Auth = download.
+  // GET /v1/skill/items/:id/files/preview — utf-8 file inside the active zip. Any signed-in user (detail page).
   @ApiOperation({ summary: "Preview a text file inside the active skill version's zip" })
   @Get('items/:id/files/preview')
   previewZipFile(
@@ -115,7 +117,7 @@ export class SkillPackageController {
   // non-pending / unknown ids are 404 (see resolvePendingVersionZip).
   @ApiOperation({ summary: "Download a pending skill version's zip archive (approver-only)" })
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_approve')
+  @RequirePermission('ai_hub_skill_package_approve')
   @Get('versions/:vid/download')
   async downloadPendingVersionZip(@Param('vid', ParseIntPipe) vid: number, @Res() res: Response) {
     const { fileUrl, name, versionNo } = await this.queryService.resolvePendingVersionZip(vid);
@@ -125,7 +127,7 @@ export class SkillPackageController {
   // GET /v1/skill/versions/:vid/files/preview — utf-8 file inside a PENDING version's zip. Auth = its download.
   @ApiOperation({ summary: "Preview a text file inside a pending skill version's zip (approver-only)" })
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_approve')
+  @RequirePermission('ai_hub_skill_package_approve')
   @Get('versions/:vid/files/preview')
   previewPendingVersionZipFile(@Param('vid', ParseIntPipe) vid: number, @Query() q: PreviewZipFileQueryDto) {
     return this.zipPreviewService.previewPendingVersion(vid, q.file);
@@ -135,7 +137,7 @@ export class SkillPackageController {
   // Static path before GET reviews so it is never captured as a param. Approver-only.
   @ApiOperation({ summary: 'Distinct submitters of pending skill versions (approver-only)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_approve')
+  @RequirePermission('ai_hub_skill_package_approve')
   @Get('reviews/submitters')
   listReviewSubmitters() {
     return this.queryService.listReviewSubmitters();
@@ -144,7 +146,7 @@ export class SkillPackageController {
   // GET /v1/skill/reviews — pending versions queue. Approver-only (PermissionGuard).
   @ApiOperation({ summary: 'Review queue (approver-only pending versions)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_approve')
+  @RequirePermission('ai_hub_skill_package_approve')
   @Get('reviews')
   listReviews(@Query() q: ReviewQueryDto) {
     return this.queryService.listReviews(q);
@@ -176,7 +178,7 @@ export class SkillPackageController {
   // upload-only callers to submitter / package creator; approvers see any version.
   @ApiOperation({ summary: 'Get skill.md diff (upload or approve; row-ownership in service)' })
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_upload', 'skill_approve')
+  @RequirePermission('ai_hub_skill_package_upload', 'ai_hub_skill_package_approve')
   @Get('versions/:vid/diff')
   getDiff(@Param('vid', ParseIntPipe) vid: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
@@ -193,11 +195,11 @@ export class SkillPackageController {
     return this.uploadService.getMyPermissions(userId);
   }
 
-  // POST /v1/skill/items — create new package from Strapi URLs; requires skill_upload.
+  // POST /v1/skill/items — create new package from Strapi URLs; requires ai_hub_skill_package_upload.
   @ApiOperation({ summary: 'Create new skill package (from Strapi zip/avatar URLs)' })
   @Post('items')
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_upload')
+  @RequirePermission('ai_hub_skill_package_upload')
   async createItem(@Body() dto: CreateSkillPackageDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
@@ -205,12 +207,12 @@ export class SkillPackageController {
   }
 
   // PUT /v1/skill/items/:id/versions — submit a new version from Strapi URLs (full-body replace);
-  // requires skill_upload. Creates a pending version; the current active version keeps serving
+  // requires ai_hub_skill_package_upload. Creates a pending version; the current active version keeps serving
   // until this one is approved (see uploadService.createVersion / approve).
   @ApiOperation({ summary: 'Submit new version of an existing skill package (from Strapi URLs)' })
   @Put('items/:id/versions')
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_upload')
+  @RequirePermission('ai_hub_skill_package_upload')
   async createVersion(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateSkillVersionDto,
@@ -228,7 +230,7 @@ export class SkillPackageController {
   })
   @Put('versions/:vid')
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_upload', 'skill_approve')
+  @RequirePermission('ai_hub_skill_package_upload', 'ai_hub_skill_package_approve')
   async editVersion(
     @Param('vid', ParseIntPipe) vid: number,
     @Body() dto: CreateSkillVersionDto,
@@ -239,22 +241,22 @@ export class SkillPackageController {
     return this.uploadService.editVersion(vid, dto, userId);
   }
 
-  // POST /v1/skill/versions/:vid/approve — requires skill_approve.
+  // POST /v1/skill/versions/:vid/approve — requires ai_hub_skill_package_approve.
   @ApiOperation({ summary: 'Approve a pending skill version (promotes to active)' })
   @Post('versions/:vid/approve')
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_approve')
+  @RequirePermission('ai_hub_skill_package_approve')
   async approveVersion(@Param('vid', ParseIntPipe) vid: number, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
     return this.uploadService.approve(vid, userId);
   }
 
-  // POST /v1/skill/versions/:vid/reject — requires skill_approve; reason required in body.
+  // POST /v1/skill/versions/:vid/reject — requires ai_hub_skill_package_approve; reason required in body.
   @ApiOperation({ summary: 'Reject a pending skill version (reason required)' })
   @Post('versions/:vid/reject')
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_approve')
+  @RequirePermission('ai_hub_skill_package_approve')
   async rejectVersion(
     @Param('vid', ParseIntPipe) vid: number,
     @Body() dto: RejectSkillVersionDto,
@@ -265,11 +267,11 @@ export class SkillPackageController {
     return this.uploadService.reject(vid, dto, userId);
   }
 
-  // PATCH /v1/skill/items/:id/status — toggle active/inactive; requires skill_approve.
+  // PATCH /v1/skill/items/:id/status — toggle active/inactive; requires ai_hub_skill_package_approve.
   @ApiOperation({ summary: 'Toggle skill package active/inactive status' })
   @Patch('items/:id/status')
   @UseGuards(PermissionGuard)
-  @RequirePermission('skill_upload', 'skill_approve')
+  @RequirePermission('ai_hub_skill_package_upload', 'ai_hub_skill_package_approve')
   async toggleStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: ToggleStatusDto, @Req() req: RequestWithInfo) {
     const userId = req.info?.user?.id as number;
     if (!userId) throw new ForbiddenException('User not authenticated');
