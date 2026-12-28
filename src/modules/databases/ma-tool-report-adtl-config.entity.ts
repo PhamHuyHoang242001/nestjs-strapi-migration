@@ -9,4 +9,20 @@ export class MaToolReportAdtlConfig extends BaseSoftDeleteEntity {
 
   @Column({ nullable: true, type: 'jsonb' })
   public config_value: object;
+
+  // Approver shown on the explanation file of a report
+  @Column({ nullable: true })
+  public rpt_code: string;
+
+  @Column({ nullable: true })
+  public department: string;
+
+  @Column({ nullable: true })
+  public approver_phone: string;
+
+  @Column({ nullable: true })
+  public approver_id: string;
+
+  @Column({ nullable: true, type: 'varchar', length: 20, default: 'active' })
+  public status: string;
 }

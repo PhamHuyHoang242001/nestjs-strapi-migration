@@ -1,10 +1,30 @@
 import { BaseSoftDeleteEntity } from '@configuration/base-entity';
-import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { MaToolSheetColumnType } from '@common/enums/ma-tool.enums';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 import { MaToolSheetTemplate } from './ma-tool-sheet-template.entity';
+import { MaToolValidationRule } from './ma-tool-validation-rule.entity';
 
 // Column definition for an MA Tool sheet template
 @Entity('ma_tool_sheet_columns')
 export class MaToolSheetColumn extends BaseSoftDeleteEntity {
+  @Column({ nullable: true })
+  public name: string;
+
+  @Column({ nullable: true, type: 'varchar' })
+  public type: MaToolSheetColumnType;
+
+  @Column({ nullable: true, type: 'int' })
+  public order: number;
+
+  @Column({ nullable: true })
+  public is_require: boolean;
+
+  @Column({ nullable: true })
+  public is_unique: boolean;
+
+  @Column({ nullable: true })
+  public is_composite_unique: boolean;
+
   @Column({ nullable: true })
   public column_code: string;
 
@@ -30,4 +50,7 @@ export class MaToolSheetColumn extends BaseSoftDeleteEntity {
   @ManyToOne(() => MaToolSheetTemplate, (s) => s.sheet_columns)
   @JoinColumn({ name: 'ma_tool_sheet_template_id' })
   public sheet_template: MaToolSheetTemplate;
+
+  @OneToMany(() => MaToolValidationRule, (r) => r.sheet_column)
+  public validation_rules: MaToolValidationRule[];
 }

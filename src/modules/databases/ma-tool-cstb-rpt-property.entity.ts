@@ -45,6 +45,13 @@ export class MaToolCstbRptProperty extends BaseSoftDeleteEntity {
   @Column({ nullable: true })
   public is_root: boolean;
 
+  // Users who created / last changed the row: plain ids, no relation
+  @Column({ nullable: true, type: 'int', select: false })
+  public created_by_user_id: number;
+
+  @Column({ nullable: true, type: 'int', select: false })
+  public updated_by_user_id: number;
+
   // FK to ma_tool_data_service_centers (nullable)
   @Column({ nullable: true, type: 'int' })
   public data_service_center_id: number;

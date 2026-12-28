@@ -10,46 +10,30 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseEnumPipe,
   ParseIntPipe,
   Patch,
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { BiHubDescriptiveReportBuService, BuLevel } from './bi-hub-descriptive-report-bu.service';
+import { Response } from 'express';
 import { BiHubDescriptiveReportLabelService } from './bi-hub-descriptive-report-label.service';
 import { DESCRIPTIVE_VERB } from './descriptive-report.constants';
 import { viewerOf } from './descriptive-route.decorator';
-import {
-  CreateBuUnitDto,
-  DeleteBuInfoDto,
-  DeleteIdDto,
-  DeleteIdsDto,
-  LabelDto,
-  PageQueryDto,
-  SearchBuInfoDto,
-  UpdateBuUnitDto,
-} from './dto';
+import { ApproveLabelDto, DeleteIdsDto, LabelDto, PageQueryDto } from './dto';
 
 const { VIEW, CREATE, EDIT, DELETE } = DESCRIPTIVE_VERB;
 
-// Express 5 paths have no inline alternatives, so the level is checked by this pipe.
-// These routes are registered last: every other /admin/bi-hub path must win over `:level`.
-const LevelPipe = new ParseEnumPipe({ division: 'division', center: 'center', department: 'department' });
-
-// Lists the report form picks from: labels and division / center / department
+// Labels, shared by descriptive and diagnostic reports
 @Controller('admin/bi-hub')
 @ApiTags('bi-hub-descriptive-report (catalog)')
 @ApiBearerAuth()
 @UseGuards(BearerGuard, IsMaintenanceGuard, PermissionGuard)
 export class BiHubDescriptiveReportCatalogController {
-  constructor(
-    private readonly labels: BiHubDescriptiveReportLabelService,
-    private readonly bu: BiHubDescriptiveReportBuService,
-  ) {}
+  constructor(private readonly labels: BiHubDescriptiveReportLabelService) {}
 
   @Get('label')
   @RequirePermission(VIEW)
@@ -61,6 +45,19 @@ export class BiHubDescriptiveReportCatalogController {
   @RequirePermission(VIEW)
   findLabelUpdaters() {
     return this.labels.findUpdaters();
+  }
+
+  // Fixed paths stay above `label/:id`, or Nest would read them as an id
+  @Get('label/users-count')
+  @RequirePermission(VIEW)
+  countLabelUsers() {
+    return this.labels.countUsers();
+  }
+
+  @Get('label/download/:id')
+  @RequirePermission(VIEW)
+  async downloadLabelUsers(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
+    await this.labels.downloadUsers(id, res);
   }
 
   @Get('label/:id')
@@ -82,57 +79,15 @@ export class BiHubDescriptiveReportCatalogController {
     return this.labels.update(id, body.name, viewerOf(req).userId);
   }
 
+  @Patch('label/approval/:id')
+  @RequirePermission(EDIT)
+  approveLabel(@Param('id', ParseIntPipe) id: number, @Body() body: ApproveLabelDto, @Req() req: RequestWithInfo) {
+    return this.labels.setStatus(id, body?.status, viewerOf(req).userId);
+  }
+
   @Delete('label')
   @RequirePermission(DELETE)
   deleteLabels(@Query() query: DeleteIdsDto) {
     return this.labels.deleteMany(query.ids);
-  }
-
-  @Get('bu-info')
-  @RequirePermission(VIEW)
-  findBuInfo(@Query() query: SearchBuInfoDto) {
-    return this.bu.findInfo(query);
-  }
-
-  @Delete('bu-info')
-  @RequirePermission(DELETE)
-  deleteBuInfo(@Query() query: DeleteBuInfoDto, @Req() req: RequestWithInfo) {
-    return this.bu.deleteInfo(query, viewerOf(req));
-  }
-
-  @Get(':level')
-  @RequirePermission(VIEW)
-  findUnits(@Param('level', LevelPipe) level: BuLevel, @Query() query: SearchBuInfoDto) {
-    return this.bu.findAll(level, query);
-  }
-
-  @Get(':level/:id')
-  @RequirePermission(VIEW)
-  findUnit(@Param('level', LevelPipe) level: BuLevel, @Param('id', ParseIntPipe) id: number) {
-    return this.bu.findOne(level, id);
-  }
-
-  @Post(':level')
-  @HttpCode(200)
-  @RequirePermission(CREATE)
-  createUnit(@Param('level', LevelPipe) level: BuLevel, @Body() body: CreateBuUnitDto, @Req() req: RequestWithInfo) {
-    return this.bu.create(level, body, viewerOf(req).userId);
-  }
-
-  @Patch(':level/:id')
-  @RequirePermission(EDIT)
-  updateUnit(
-    @Param('level', LevelPipe) level: BuLevel,
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: UpdateBuUnitDto,
-    @Req() req: RequestWithInfo,
-  ) {
-    return this.bu.update(level, id, body, viewerOf(req));
-  }
-
-  @Delete(':level')
-  @RequirePermission(DELETE)
-  deleteUnit(@Param('level', LevelPipe) level: BuLevel, @Query() query: DeleteIdDto, @Req() req: RequestWithInfo) {
-    return this.bu.deleteOne(level, query.id, viewerOf(req));
   }
 }

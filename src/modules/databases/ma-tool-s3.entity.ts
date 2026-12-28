@@ -18,6 +18,23 @@ export class MaToolS3 extends BaseSoftDeleteEntity {
   public s3_status: string;
 
   @Column({ nullable: true })
+  public description: string;
+
+  @Column({ nullable: true })
+  public prefix: string;
+
+  // Never loaded unless a query names it
+  @Column({ nullable: true, select: false })
+  public role_arn: string;
+
+  // Users who created / last changed the row: plain ids, no relation
+  @Column({ nullable: true, type: 'int', select: false })
+  public created_by_user_id: number;
+
+  @Column({ nullable: true, type: 'int', select: false })
+  public updated_by_user_id: number;
+
+  @Column({ nullable: true })
   public is_deleted: boolean;
 
   // Reverse: workspaces using this S3 bucket

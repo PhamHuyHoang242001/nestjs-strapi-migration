@@ -45,6 +45,21 @@ export class ConfigsService {
     );
   }
 
+  async findByKey(key: string) {
+    const data = await this.configRepo.findOne({ where: { key: key.trim() }, select: ['id', 'key', 'value'] });
+    return { data };
+  }
+
+  async findByKeys(keys: string) {
+    const names = keys.split(',').map((key) => key.trim());
+    const rows = await this.configRepo.find({ where: { key: In(names) }, select: ['id', 'key', 'value'] });
+    return { data: rows.map(({ key, value }) => ({ key, value })) };
+  }
+
+  async findAll() {
+    return { data: await this.configRepo.find() };
+  }
+
   private async listFromDb(query: ListConfigDto) {
     const page = Number(query.page || 1);
     const limit = Math.min(Number(query.limit || 10), 100);

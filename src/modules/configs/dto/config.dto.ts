@@ -68,3 +68,24 @@ export class UpdateConfigDto {
   @IsOptional()
   readonly value?: unknown;
 }
+
+export class ConfigKeyDto {
+  @ApiProperty({ description: 'Config key' })
+  @IsString()
+  @IsNotEmpty()
+  readonly key: string;
+}
+
+export class ConfigKeysDto {
+  @ApiProperty({ description: 'Comma-separated config keys' })
+  @IsString()
+  @IsNotEmpty()
+  readonly keys: string;
+}
+
+export class UnlinkRedisKeyDto {
+  @ApiProperty({ description: 'Redis key pattern to delete' })
+  @IsString()
+  @IsNotEmpty()
+  readonly pattern: string;
+}

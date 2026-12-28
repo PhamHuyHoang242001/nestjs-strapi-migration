@@ -15,4 +15,7 @@ export class BiHubDivision extends BaseAuthorUserSoftDeleteColumn {
 
   @Column({ type: 'varchar', length: 1000, nullable: true })
   public description: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true, default: 'active' })
+  public status: string;
 }

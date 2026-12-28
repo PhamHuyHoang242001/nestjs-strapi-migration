@@ -7,6 +7,9 @@ import { MaToolSheetColumn } from './ma-tool-sheet-column.entity';
 @Entity('ma_tool_sheet_templates')
 export class MaToolSheetTemplate extends BaseSoftDeleteEntity {
   @Column({ nullable: true })
+  public name: string;
+
+  @Column({ nullable: true })
   public sheet_code: string;
 
   @Column({ nullable: true })

@@ -1,7 +1,8 @@
-import { standardizePagination } from '@common/utils';
-import { BiHubLabel } from '@modules/databases/bi-hub-label.entity';
+import { exportExcelSheetsToResponse, standardizePagination } from '@common/utils';
+import { BiHubLabel, BiHubLabelStatusEnum } from '@modules/databases/bi-hub-label.entity';
 import { Users } from '@modules/databases/user.entity';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Response } from 'express';
 import { DataSource, In } from 'typeorm';
 import { parseIds, resolvePage, resolveSort } from './descriptive-query.helper';
 import { PageQueryDto } from './dto';
@@ -61,6 +62,40 @@ export class BiHubDescriptiveReportLabelService {
     await this.findOne(id);
     await this.repo.update(id, { name: await this.assertNameFree(name, id), updated_by_user_id: userId });
     return this.findOne(id);
+  }
+
+  // The old backend had this route without any code behind it, so an empty body means "approve"
+  async setStatus(id: number, status: BiHubLabelStatusEnum = BiHubLabelStatusEnum.ACTIVE, userId: number) {
+    const label = await this.findOne(id);
+    await this.repo.update(id, { status, updated_by_user_id: userId });
+    return { data: { id, name: label.name, label_status: status } };
+  }
+
+  // The different "number of users per label" values, ascending. The label screen offers them as a filter.
+  async countUsers() {
+    const rows = await this.dataSource.query(
+      `SELECT DISTINCT counts.total FROM (
+         SELECT COUNT(DISTINCT lu.user_id)::int AS total FROM bi_hub_labels l
+         LEFT JOIN bi_hub_label_users lu
+           ON lu.label_id = l.id AND lu.deleted_at IS NULL AND lu.is_deleted IS NOT TRUE
+         WHERE l.deleted_at IS NULL AND l.is_deleted IS NOT TRUE
+         GROUP BY l.id
+       ) counts ORDER BY counts.total`,
+    );
+    return { data: rows.map((row: { total: number }) => row.total) };
+  }
+
+  async downloadUsers(id: number, res: Response) {
+    const label = await this.findOne(id);
+    const users = await this.dataSource.query(
+      `SELECT DISTINCT u.email FROM bi_hub_label_users lu
+       INNER JOIN users u ON u.id = lu.user_id AND u.deleted_at IS NULL
+       WHERE lu.label_id = $1 AND lu.deleted_at IS NULL AND lu.is_deleted IS NOT TRUE
+       ORDER BY u.email`,
+      [id],
+    );
+    const columns = [{ header: 'Email', key: 'email', width: 40 }];
+    await exportExcelSheetsToResponse(res, label.name, [{ sheetName: 'Users', columns, rows: users }]);
   }
 
   // All or nothing: one missing or used label stops the whole request

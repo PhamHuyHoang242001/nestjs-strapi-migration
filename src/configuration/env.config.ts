@@ -211,6 +211,8 @@ export const STRAPI_UPLOAD_TOKEN: string = process.env.STRAPI_UPLOAD_TOKEN ?? ''
 export const MA_REPORT_WHOLE_BANK_CODE: string = process.env.MA_REPORT_WHOLE_BANK_CODE ?? '';
 export const MA_REPORT_HEAD_OFFICE_CODE: string = process.env.MA_REPORT_HEAD_OFFICE_CODE ?? '';
 export const MA_REPORT_TEMPLATE_FOLDER: string = process.env.MA_REPORT_TEMPLATE_FOLDER ?? '';
+// S3 key of the Excel template filled by note-report
+export const MA_REPORT_NOTE_TEMPLATE: string = process.env.MA_REPORT_NOTE_TEMPLATE ?? '';
 export const MA_REQUEST_DOWNLOAD: string = process.env.MA_REQUEST_DOWNLOAD ?? '';
 export const MA_OUTPUT_BUCKET: string = process.env.MA_OUTPUT_BUCKET ?? '';
 export const AWS_ENDPOINT: string = process.env.AWS_ENDPOINT ?? '';

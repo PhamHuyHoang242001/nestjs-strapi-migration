@@ -25,4 +25,23 @@ export class MaToolValidationLog extends BaseSoftDeleteEntity {
   // user_id: plain nullable int, no decorator
   @Column({ nullable: true, type: 'int' })
   public user_id: number;
+
+  // One row per sheet of an uploaded document
+  @Column({ nullable: true, type: 'int' })
+  public document_id: number;
+
+  @Column({ nullable: true })
+  public sheet_name: string;
+
+  @Column({ nullable: true, type: 'int' })
+  public order: number;
+
+  @Column({ nullable: true, type: 'int' })
+  public total_row: number;
+
+  @Column({ nullable: true, type: 'int' })
+  public total_column: number;
+
+  @Column({ nullable: true, type: 'jsonb' })
+  public logs: unknown[];
 }

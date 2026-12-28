@@ -11,6 +11,7 @@ export enum MaToolWorkspaceStorageTypeEnum {
 }
 
 export enum MaToolWorkspaceStatusEnum {
+  DRAFT = 'draft',
   ACTIVE = 'active',
   INACTIVE = 'inactive',
 }
@@ -51,5 +52,5 @@ export class MaToolWorkspace extends BaseAuthorUserSoftDeleteColumn {
   ma_tool_workspace_histories: MaToolWorkspaceHistory[];
 
   @OneToMany(() => MaToolWorkspaceBookmark, (wsb) => wsb.workspace)
-  workspace_bookmarks: MaToolWorkspaceBookmark;
+  workspace_bookmarks: MaToolWorkspaceBookmark[];
 }

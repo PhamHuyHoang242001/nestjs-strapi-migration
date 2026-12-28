@@ -16,6 +16,13 @@ export class MaToolMappingUserBranch extends BaseSoftDeleteEntity {
   @Column({ nullable: true, type: 'int' })
   public user_id: number;
 
+  // Users who created / last changed the row: plain ids, no relation
+  @Column({ nullable: true, type: 'int', select: false })
+  public created_by_user_id: number;
+
+  @Column({ nullable: true, type: 'int', select: false })
+  public updated_by_user_id: number;
+
   // FK to ma_tool_branch_configs
   @Column({ nullable: false, type: 'int' })
   public branch_id: number;

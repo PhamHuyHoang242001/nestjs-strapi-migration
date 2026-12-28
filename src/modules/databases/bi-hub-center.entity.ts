@@ -18,4 +18,7 @@ export class BiHubCenter extends BaseAuthorUserSoftDeleteColumn {
 
   @Column({ type: 'int', nullable: true })
   public division_id: number;
+
+  @Column({ type: 'varchar', length: 50, nullable: true, default: 'active' })
+  public status: string;
 }

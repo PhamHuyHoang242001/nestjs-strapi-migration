@@ -26,7 +26,7 @@ const TEMP_UPLOAD_DIR = path.join(os.tmpdir(), 'custom-upload');
  */
 const MAX_FILE_SIZE_BYTES = Number(process.env.UPLOAD_MAX_FILE_SIZE ?? 256 * 1024 * 1024);
 
-const tempStorage = diskStorage({
+export const tempStorage = diskStorage({
   destination: (_req, _file, cb) => {
     // 0o700: the path is predictable, so on a shared host anyone could otherwise pre-create
     // it as a symlink or read uploads before they are scanned.

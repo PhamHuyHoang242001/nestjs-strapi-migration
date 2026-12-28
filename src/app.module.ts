@@ -56,6 +56,18 @@ import { AssetHubCatalogModule } from '@modules/asset-hub-catalog/asset-hub-cata
 import { CategoryModule } from '@modules/category/category.module';
 import { DomainModule } from '@modules/domain/domain.module';
 import { ConfigsModule } from '@modules/configs/configs.module';
+import { MaToolConfigModule } from '@modules/ma-tool-config/ma-tool-config.module';
+import { MaToolDataServiceCenterModule } from '@modules/ma-tool-data-service-center/ma-tool-data-service-center.module';
+import { MaToolWorkspaceModule } from '@modules/ma-tool-workspace/ma-tool-workspace.module';
+import { MaToolTemplateModule } from '@modules/ma-tool-template/ma-tool-template.module';
+import { MaToolDocumentModule } from '@modules/ma-tool-document/ma-tool-document.module';
+import { AiAppModule } from '@modules/ai-app/ai-app.module';
+import { AiCatalogModule } from '@modules/ai-catalog/ai-catalog.module';
+import { WinnovateModule } from '@modules/winnovate/winnovate.module';
+import { NewsModule } from '@modules/news/news.module';
+import { DataContractModule } from '@modules/data-contract/data-contract.module';
+import { FeedbackUserModule } from '@modules/feedback-user/feedback-user.module';
+import { PortalContentTransformFileResolver } from '@modules/upload/portal-content-transform-file.resolver';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -117,7 +129,11 @@ import { ConfigsModule } from '@modules/configs/configs.module';
     MaToolReportModule,
     TransformFileModule.register({
       imports: [TypeOrmModule.forFeature([BIHubDiagnosticReport, BIHubDiagnosticHistoryReport, BiDiagnosticLog])],
-      resolvers: [DiagnosticTransformFileResolver, DescriptiveTransformFileResolver],
+      resolvers: [
+        DiagnosticTransformFileResolver,
+        DescriptiveTransformFileResolver,
+        PortalContentTransformFileResolver,
+      ],
     }),
     AuthorizationModule,
     MicroCacheModule,
@@ -134,6 +150,17 @@ import { ConfigsModule } from '@modules/configs/configs.module';
     CategoryModule,
     DomainModule,
     ConfigsModule,
+    MaToolConfigModule,
+    MaToolDataServiceCenterModule,
+    MaToolWorkspaceModule,
+    MaToolTemplateModule,
+    MaToolDocumentModule,
+    AiAppModule,
+    AiCatalogModule,
+    WinnovateModule,
+    NewsModule,
+    DataContractModule,
+    FeedbackUserModule,
   ],
   controllers: [AppController],
   providers: [

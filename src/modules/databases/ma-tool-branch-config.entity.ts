@@ -18,4 +18,8 @@ export class MaToolBranchConfig extends BaseSoftDeleteEntity {
 
   @Column({ nullable: true, type: 'jsonb' })
   public configuration: object;
+
+  // Data service center the branch belongs to: a center in use cannot be deleted
+  @Column({ nullable: true, type: 'int', select: false })
+  public data_service_center_id: number;
 }

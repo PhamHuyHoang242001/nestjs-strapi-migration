@@ -21,6 +21,8 @@ import { BASE_URL } from '../src/configuration/env.config';
 
 const PREFIX = `DESCE2E_${Date.now()}_${process.pid}_`;
 const VERBS = ['bh_report_view', 'bh_report_create', 'bh_report_edit', 'bh_report_delete', 'bh_report_download'];
+// Division, center and department belong to the config screen
+const CONFIG_VERBS = ['view', 'create', 'edit', 'delete'].map((action) => `bh_bicc_dept_config_${action}`);
 const FILE = { fileUrl: '/uploads/a.xlsx', name: 'a.xlsx', type: '.xlsx' };
 
 describe('Descriptive report (e2e, real DB)', () => {
@@ -116,8 +118,8 @@ describe('Descriptive report (e2e, real DB)', () => {
     await app.listen(0, '127.0.0.1');
     ds = app.get(DataSource);
 
-    await addUser('editor', VERBS);
-    await addUser('outsider', VERBS);
+    await addUser('editor', [...VERBS, ...CONFIG_VERBS]);
+    await addUser('outsider', [...VERBS, ...CONFIG_VERBS]);
     await addUser('viewer', ['bh_report_view']);
     await addUser('owner', []);
     await addUser('pic', []);
@@ -170,7 +172,7 @@ describe('Descriptive report (e2e, real DB)', () => {
       const path = url(`admin/bi-hub/division/${bu.division}`);
       await as('outsider').patch(path).send({ description: 'x' }).expect(403);
       await as('editor').patch(path).send({ description: 'x' }).expect(200);
-      await as('editor').get(url('admin/bi-hub/unknown')).expect(400);
+      await as('editor').get(url('admin/bi-hub/unknown')).expect(404);
     });
   });
 

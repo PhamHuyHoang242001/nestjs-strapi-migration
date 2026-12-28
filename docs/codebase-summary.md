@@ -17,7 +17,7 @@ Prompt / skill / api-catalog version M2M no longer uses `ai_hub_tags`. Write fie
 
 Coworker list returns `skill_count`; detail returns `skills: [{id, code, name, version_no, publisher, owning_unit_name}]` — skills = live active skill packages whose **active version** links the coworker in `skill_version_coworkers` (same rule as reuse-matrix).
 
-`GET /v1/ai-hub/coworker/reuse-matrix` (`coworker_upload`): columns = active coworker packages `{id,code,name}`; rows = paged active skills `{id,name,publisher}`; `cells[i]` ticks when the skill **active version** has a live `skill_version_coworkers` row for that column. Rows are ordered by the number of ticked coworkers (desc), then skill name, before paging.
+`GET /v1/ai-hub/coworker/reuse-matrix` (`ai_hub_coworker_upload`): columns = active coworker packages `{id,code,name}`; rows = paged active skills `{id,name,publisher}`; `cells[i]` ticks when the skill **active version** has a live `skill_version_coworkers` row for that column. Rows are ordered by the number of ticked coworkers (desc), then skill name, before paging.
 
 ## Data Hub schema (`data_hub_*`)
 
@@ -34,7 +34,7 @@ Migration `src/migration/2610221500-create-data-hub-tables.ts`; entities `src/mo
 - API module `src/modules/data-hub` (common, data-service, dictionary, consumer, department); contract `plans/261023-data-hub-api/api-contract.md`.
 
 ### Data Hub permissions
-- 10 codes `dh_*` (the 3 physical-term codes were dropped by `2610271000`) (migration `2610261000-add-data-hub-permissions.ts`, module `/data-hub`, ids MAX+1 by code); consts in `data-hub/common/data-hub-permission-codes.ts`.
+- 10 codes `dh_*` (the 3 physical-term codes were dropped by `2610271000`) (migration `2610261000-add-data-hub-permissions.ts`; department config codes are now `config_dh_department_config_*`, consumer codes `dh_app_consumer_*`); consts in `data-hub/common/data-hub-permission-codes.ts`.
 - The shared `PermissionGuard` + `@RequirePermission(DH_PERMISSIONS.*)` gate every write (one code per route); `DataHubAccessService` answers the same codes for `GET /v1/data-hub/my-permissions`, `is_update` on details and the department-membership check of data service writes. `common/__tests__/data-hub-write-route-permissions.spec.ts` fails on any ungated write route.
 - Data services are scoped by department (Đơn vị phát hành): writes need the code AND membership in `data_hub_department_members` (migration `2610261100-create-data-hub-department-members.ts`), checked inside the write transaction with the department row FOR SHARE (department delete takes FOR UPDATE). `GET /v1/data-hub/departments/writable?action=` feeds the form.
 - Department config API `/v1/data-hub/department-configs` (CRUD + members + candidates with current rights).
@@ -44,6 +44,29 @@ Migration `src/migration/2610221500-create-data-hub-tables.ts`; entities `src/mo
 ## AI Hub read micro-cache
 
 `src/common/micro-cache/` — in-process cache (TTL 10s, single-flight, max 500 keys, no invalidation; staleness ≤10s accepted; single instance). Used by: `GET items` of skill / prompt / api-catalog when `status` ≠ `inactive` (inactive list is per-caller, never cached); `GET /v1/asset-hub/latest` (per limit); `GET /v1/asset-hub/stats` shared counts (`my_versions` is a separate per-user query, never cached). Cached values are shared — never mutate them.
+
+## Permission seed and module codes
+
+- `src/seeders/permission.seeder.ts` is the source of truth for permission codes. Each entry names a `module_code`, resolved through `modules.code` (`src/seeders/module-seed-data.ts`). Seeders insert missing codes only.
+- Migration `2612281400-align-permissions-with-module-codes.ts` adds `modules.code`, moves the module tree to the seeded paths, renames old permission codes in place (role and user grants keep working), inserts missing codes and switches off codes no API checks.
+- `modules.path` = `/` + code. SO implied verbs follow the path prefix, so BI Payment project/program (now under `bi-hub/bicc-department`) are implied for the BICC department SO.
+- `src/seeders/__tests__/permission-seed.spec.ts` fails when a `@RequirePermission` uses a code that is not in the seed.
+- Writing module or permission definitions (`v1/module`, `v1/permission`) is super admin only; `v1/permission-matrix` needs `perm_role_view` / `perm_role_update`.
+
+## Modules migrated from Strapi (Data Uploader, BI Hub config, portal content)
+
+| Module | Paths (under `/api`) | Permission |
+| --- | --- | --- |
+| `ma-tool-workspace`, `ma-tool-template`, `ma-tool-document` | `/ma-tool/{workspace,template,document}*`, `/admin/ma-tool/workspace*` | `workspace_*`, `du_template_*`, `du_document_*`, limited to reachable workspaces |
+| `ma-tool-config` | `/admin/ma-tool/s3`, `/ma-tool/{service,branch,mapping-branch,reports}` | `perm_s3_*`, `perm_service_config_*`, `perm_branch_config_*`, `perm_report_config_view` |
+| `ma-tool-data-service-center` | `/ma-tool/data-service-center`, `/admin/ma-tool/data-service-center` | signed in; `data_service_center_*` for admin |
+| `bi-hub-organization` | `/admin/bi-hub/{bicc-department,division,center,department,bu-info}`, `/bi-hub/**/bicc-department` | `bh_bicc_dept_config_*`, `bh_bicc_dept_view` |
+| `ai-app`, `ai-catalog`, `winnovate`, `news`, `data-contract`, `feedback-user` | same paths as Strapi | signed in; ODE app `ai_app_ode_upload`; news writes super admin; VOC webhook service token |
+
+- Data-access rules are set on a workspace only; its templates and documents follow it.
+- Lists answer `{ data, meta: standardizePagination(...) }`, not the Strapi `{ status, message, data }` wrapper.
+- File validation and storage of uploaded documents run in an external worker fed through Kafka.
+- Environment: `MA_REPORT_NOTE_TEMPLATE`, `BACKEND_URL`, `DATABRICK_*`.
 
 ## Major Areas
 

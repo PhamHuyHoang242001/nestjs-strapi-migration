@@ -1,9 +1,9 @@
 import { AdminRepository } from '@modules/admins/repository/admin.repository';
 import { DataAccessModule } from '@modules/data-access/data-access.module';
+import { BiHubOrganizationModule } from '@modules/bi-hub-organization/bi-hub-organization.module';
 import { UserRepository } from '@modules/users/repository/users.repository';
 import { Module } from '@nestjs/common';
 import { BiHubDescriptiveReportAdminController } from './bi-hub-descriptive-report-admin.controller';
-import { BiHubDescriptiveReportBuService } from './bi-hub-descriptive-report-bu.service';
 import { BiHubDescriptiveReportCatalogController } from './bi-hub-descriptive-report-catalog.controller';
 import { BiHubDescriptiveReportExportService } from './bi-hub-descriptive-report-export.service';
 import { BiHubDescriptiveReportLabelService } from './bi-hub-descriptive-report-label.service';
@@ -14,8 +14,9 @@ import { BiHubDescriptiveReportWriteService } from './bi-hub-descriptive-report-
 import { BiHubDescriptiveReportService } from './bi-hub-descriptive-report.service';
 
 @Module({
-  imports: [DataAccessModule],
-  // The catalog controller has `:level` routes, so it must stay last
+  // Imported here so its controllers come after the ones below: `admin/bi-hub/bicc-department/pic` must win over
+  // the organization module's `admin/bi-hub/bicc-department/:id`
+  imports: [DataAccessModule, BiHubOrganizationModule],
   controllers: [
     BiHubDescriptiveReportUserController,
     BiHubDescriptiveReportAdminController,
@@ -28,7 +29,6 @@ import { BiHubDescriptiveReportService } from './bi-hub-descriptive-report.servi
     BiHubDescriptiveReportExportService,
     BiHubDescriptiveReportPersonalService,
     BiHubDescriptiveReportLabelService,
-    BiHubDescriptiveReportBuService,
     AdminRepository,
     UserRepository,
   ],

@@ -1,6 +1,6 @@
 import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { Admins } from './admin.entity';
-import { BaseAuthorUserSoftDeleteColumn } from '@configuration/base-entity';
+import { BaseAuthorUserSoftDeleteColumn, BaseSoftDeleteEntity } from '@configuration/base-entity';
 
 export enum BiHubLabelStatusEnum {
   ACTIVE = 'active',
@@ -22,4 +22,14 @@ export class BiHubLabel extends BaseAuthorUserSoftDeleteColumn {
   @ManyToOne(() => Admins)
   @JoinColumn({ name: 'admin_id' })
   admin: Admins;
+}
+
+// People a label is meant for. Plain ids, read and written without relations.
+@Entity('bi_hub_label_users')
+export class BiHubLabelUser extends BaseSoftDeleteEntity {
+  @Column({ type: 'int' })
+  label_id: number;
+
+  @Column({ type: 'int' })
+  user_id: number;
 }
