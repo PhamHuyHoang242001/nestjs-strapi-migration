@@ -120,9 +120,19 @@ if (data.tokens) {
   else h.add(new Header('Authorization', 'Bearer ' + t.replaceFirst('(?i)^(authorization:)?\\s*(bearer\\s+)?', '')))
 }</stringProp></JSR223PreProcessor>
 <hashTree></hashTree>
-<UniformRandomTimer guiclass="UniformRandomTimerGui" testclass="UniformRandomTimer" testname="User dừng lại đọc rồi mới bấm tiếp" enabled="true">
-<stringProp name="ConstantTimer.delay">${__jexl3(${__P(nghiItNhat,2)} * 1000)}</stringProp>
-<stringProp name="RandomTimer.range">${__jexl3((${__P(nghiNhieuNhat,5)} - ${__P(nghiItNhat,2)}) * 1000)}</stringProp></UniformRandomTimer>
+<JSR223Timer guiclass="TestBeanGUI" testclass="JSR223Timer" testname="User dừng lại đọc rồi mới bấm tiếp" enabled="true">
+<stringProp name="scriptLanguage">groovy</stringProp>
+<stringProp name="parameters"></stringProp>
+<stringProp name="filename"></stringProp>
+<stringProp name="cacheKey">true</stringProp>
+<stringProp name="script">// cungLuc &gt; 0: luot dau tien, moi user cho toi dung giay thu cungLuc roi bam trong vong 1 giay
+def num = { String name, String d -&gt; (props.getProperty(name, d).trim().toDouble() * 1000) as long }
+long together = num('cungLuc', '0')
+if (together &gt; 0 &amp;&amp; vars.getIteration() == 1) {
+  return Math.max(0L, vars.get('TESTSTART.MS').toLong() + together + (long) (Math.random() * 1000) - System.currentTimeMillis())
+}
+long min = num('nghiItNhat', '2'), max = num('nghiNhieuNhat', '5')
+return min + (long) (java.util.concurrent.ThreadLocalRandom.current().nextDouble() * Math.max(0L, max - min))</stringProp></JSR223Timer>
 <hashTree></hashTree></hashTree>
 <JSR223Listener guiclass="TestBeanGUI" testclass="JSR223Listener" testname="Kiểm tra link / tự dừng khi lỗi nhiều" enabled="true">
 <stringProp name="scriptLanguage">groovy</stringProp>
