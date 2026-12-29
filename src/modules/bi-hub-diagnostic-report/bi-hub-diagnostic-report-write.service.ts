@@ -403,6 +403,9 @@ export class BiHubDiagnosticReportWriteService {
       hasLatestFile: !!latestFile,
     });
 
+    // Only a file change on an existing report is a new version; create stays at 0
+    const isNewVersion = !!oldData && isFileChanged;
+
     // Build change_log: create vs update
     let change_log: Record<string, any>;
     if (!oldData) {
@@ -422,7 +425,7 @@ export class BiHubDiagnosticReportWriteService {
 
     const history = manager.create(BIHubDiagnosticHistoryReport, {
       name: report.name,
-      version: (report.version || 0) + 1,
+      version: (report.version || 0) + (isNewVersion ? 1 : 0),
       change_log,
       diagnostic_files_id: latestFile?.id || null,
       diagnostic_files_name: latestFile?.name || null,
@@ -434,7 +437,9 @@ export class BiHubDiagnosticReportWriteService {
       created_by_admin_id: userId,
     });
     await manager.save(history);
-    await manager.update(BIHubDiagnosticReport, reportId, { version: () => 'COALESCE(version, 0) + 1' });
+    if (isNewVersion) {
+      await manager.update(BIHubDiagnosticReport, reportId, { version: () => 'COALESCE(version, 0) + 1' });
+    }
   }
 
   // ── Snapshot all trackable fields from a report ───────────────
